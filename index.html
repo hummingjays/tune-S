@@ -4372,28 +4372,185 @@
       showToast('Playlist code copied');
     }
 
-    function downloadShareCardImage() {
+    function loadCoverImageForCanvas(src) {
+      return new Promise(resolve => {
+        if (!src) return resolve(null);
+        const isInline = src.startsWith('data:') || src.startsWith('blob:');
+        const img = new Image();
+        if (!isInline) img.crossOrigin = 'anonymous';
+        img.onload = () => resolve(img);
+        img.onerror = () => {
+          // If CORS blocks remote image fetch on canvas, retry via clean proxy or fallback preview element
+          if (!isInline && !src.includes('weserv.nl')) {
+            const proxyUrl = `https://images.weserv.nl/?url=${encodeURIComponent(src.replace(/^https?:\/\//, ''))}&w=720&h=720&fit=cover&output=jpg`;
+            const proxyImg = new Image();
+            proxyImg.crossOrigin = 'anonymous';
+            proxyImg.onload = () => resolve(proxyImg);
+            proxyImg.onerror = () => resolve(null);
+            proxyImg.src = proxyUrl;
+          } else {
+            resolve(null);
+          }
+        };
+        img.src = src;
+      });
+    }
+
+    function wrapCanvasText(ctx, text, maxWidth, maxLines = 2) {
+      const words = String(text || '').trim().split(/\s+/).filter(Boolean);
+      const lines = [];
+      let current = '';
+      for (const word of words) {
+        const test = current ? `${current} ${word}` : word;
+        if (ctx.measureText(test).width <= maxWidth) {
+          current = test;
+        } else {
+          if (current) lines.push(current);
+          current = word;
+          if (lines.length >= maxLines) break;
+        }
+      }
+      if (current && lines.length < maxLines) lines.push(current);
+      if (lines.length === maxLines && words.join(' ') !== lines.join(' ')) {
+        let last = lines[maxLines - 1];
+        while (last.length > 3 && ctx.measureText(last + '…').width > maxWidth) {
+          last = last.slice(0, -1);
+        }
+        lines[maxLines - 1] = last + '…';
+      }
+      return lines;
+    }
+
+    async function downloadShareCardImage() {
       const p = state.activeSharePayload;
       if (!p) return;
       const canvas = document.getElementById('share-card-canvas');
       if (!canvas) return;
       const ctx = canvas.getContext('2d');
-      const grad = ctx.createLinearGradient(0, 0, 1080, 1350);
-      grad.addColorStop(0, '#2A131F');
-      grad.addColorStop(1, '#0B0B0F');
+      const W = 1080;
+      const H = 1350;
+      canvas.width = W;
+      canvas.height = H;
+
+      showToast('Generating Share Card PNG...');
+
+      // Rich dark Apple-style gradient backdrop
+      const grad = ctx.createLinearGradient(0, 0, W, H);
+      grad.addColorStop(0, '#361324');
+      grad.addColorStop(0.5, '#16131D');
+      grad.addColorStop(1, '#0A0A0E');
       ctx.fillStyle = grad;
-      ctx.fillRect(0, 0, 1080, 1350);
+      ctx.fillRect(0, 0, W, H);
+
+      // Subtle ambient radial glow behind album art
+      const glow = ctx.createRadialGradient(W / 2, 470, 60, W / 2, 470, 480);
+      glow.addColorStop(0, 'rgba(250, 36, 60, 0.32)');
+      glow.addColorStop(1, 'rgba(250, 36, 60, 0)');
+      ctx.fillStyle = glow;
+      ctx.fillRect(0, 0, W, H);
+
+      // Load appropriate album/song/playlist artwork (falling back to typographic cover if remote CORS fails)
+      const previewEl = document.getElementById('share-preview-art');
+      const primarySrc = p.cover || previewEl?.src || '';
+      let coverImg = await loadCoverImageForCanvas(primarySrc);
+      if (!coverImg) {
+        const typoSvg = generateTypographicCover(p.title || 'tune-S', p.subtitle || 'Lossless');
+        coverImg = await loadCoverImageForCanvas(typoSvg);
+      }
+
+      // Draw centered rounded album art frame
+      const artSize = 680;
+      const artX = (W - artSize) / 2;
+      const artY = 120;
+      const radius = 44;
+
+      ctx.save();
+      ctx.shadowColor = 'rgba(0, 0, 0, 0.65)';
+      ctx.shadowBlur = 45;
+      ctx.shadowOffsetY = 22;
+      ctx.beginPath();
+      ctx.roundRect(artX, artY, artSize, artSize, radius);
+      ctx.fillStyle = '#18181F';
+      ctx.fill();
+      ctx.restore();
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.roundRect(artX, artY, artSize, artSize, radius);
+      ctx.clip();
+      if (coverImg) {
+        const imgRatio = (coverImg.naturalWidth || artSize) / (coverImg.naturalHeight || artSize);
+        let drawW = artSize;
+        let drawH = artSize;
+        let drawX = artX;
+        let drawY = artY;
+        if (imgRatio > 1) {
+          drawW = artSize * imgRatio;
+          drawX = artX - (drawW - artSize) / 2;
+        } else if (imgRatio < 1) {
+          drawH = artSize / imgRatio;
+          drawY = artY - (drawH - artSize) / 2;
+        }
+        ctx.drawImage(coverImg, drawX, drawY, drawW, drawH);
+      }
+      ctx.restore();
+
+      // Subtle border around artwork
+      ctx.save();
+      ctx.beginPath();
+      ctx.roundRect(artX, artY, artSize, artSize, radius);
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
+      ctx.lineWidth = 3;
+      ctx.stroke();
+      ctx.restore();
+
+      // Category badge
+      const leftMargin = 100;
+      const maxTextWidth = W - leftMargin * 2;
       ctx.fillStyle = '#FA243C';
-      ctx.font = 'bold 34px Inter, sans-serif';
-      ctx.fillText(`TUNE-S LOSSLESS • ${p.type}`, 90, 140);
+      ctx.font = '800 30px Inter, -apple-system, sans-serif';
+      ctx.fillText(`TUNE-S LOSSLESS • ${String(p.type || 'SONG').toUpperCase()}`, leftMargin, 880);
+
+      // Title (up to 2 wrapped lines)
       ctx.fillStyle = '#FFFFFF';
-      ctx.font = '900 64px Inter, sans-serif';
-      ctx.fillText((p.title || '').slice(0, 26), 90, 250);
-      ctx.fillStyle = '#D4D4D8';
-      ctx.font = '600 40px Inter, sans-serif';
-      ctx.fillText((p.subtitle || '').slice(0, 34), 90, 325);
+      ctx.font = '900 58px Inter, -apple-system, sans-serif';
+      const titleLines = wrapCanvasText(ctx, p.title || '', maxTextWidth, 2);
+      let cursorY = 955;
+      titleLines.forEach(line => {
+        ctx.fillText(line, leftMargin, cursorY);
+        cursorY += 70;
+      });
+
+      // Subtitle (artist / song count)
+      ctx.fillStyle = '#E4E4E7';
+      ctx.font = '600 38px Inter, -apple-system, sans-serif';
+      const subLines = wrapCanvasText(ctx, p.subtitle || '', maxTextWidth, 1);
+      if (subLines[0]) {
+        ctx.fillText(subLines[0], leftMargin, cursorY + 10);
+        cursorY += 56;
+      }
+
+      // Meta line (album name / lossless tag)
+      if (p.meta) {
+        ctx.fillStyle = '#A1A1AA';
+        ctx.font = '500 30px Inter, -apple-system, sans-serif';
+        const metaLines = wrapCanvasText(ctx, p.meta, maxTextWidth, 1);
+        if (metaLines[0]) ctx.fillText(metaLines[0], leftMargin, cursorY + 12);
+      }
+
+      // Footer branding
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.35)';
+      ctx.font = '600 26px Inter, -apple-system, sans-serif';
+      ctx.fillText('tuneS by senthilkumar', leftMargin, H - 64);
+
+      const safeFileName = (p.title || 'tunes-share')
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-|-$/g, '')
+        .slice(0, 40) || 'tunes-share';
+
       const link = document.createElement('a');
-      link.download = 'tunes-share-card.png';
+      link.download = `${safeFileName}-tunes.png`;
       link.href = canvas.toDataURL('image/png');
       link.click();
       showToast('Share card saved');
