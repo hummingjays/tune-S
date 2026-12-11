@@ -41,8 +41,8 @@
       min-height: calc(3.5rem + env(safe-area-inset-top, 0px));
     }
     .bottom-nav-tray {
-      padding-top: 6px;
-      padding-bottom: max(8px, calc(env(safe-area-inset-bottom, 0px) * 0.45));
+      padding-top: 8px;
+      padding-bottom: max(10px, calc(env(safe-area-inset-bottom, 0px) * 0.55));
     }
     .glass-panel {
       background: rgba(19, 19, 26, 0.88);
@@ -99,41 +99,40 @@
     .eq-bar-4 { animation: eqSmoothWave 0.92s cubic-bezier(0.4, 0, 0.2, 1) infinite 0.52s; }
     .eq-paused { animation: none !important; transform: scaleY(0.28) !important; }
 
-    /* Responsive Now Playing viewport-locked layout so all controls fit cleanly without vertical scroll */
+    /* Responsive Now Playing viewport-locked layout with generous breathing room */
     .now-playing-stage {
-      height: 100%;
-      max-height: 100%;
+      flex: 1 1 auto;
+      min-height: 0;
       display: flex;
       flex-direction: column;
       align-items: center;
-      justify-content: space-between;
+      justify-content: space-evenly;
+      gap: 0.5rem;
       overflow: hidden;
     }
     .now-playing-art-box {
-      width: min(56vw, 31dvh, 250px);
-      height: min(56vw, 31dvh, 250px);
+      width: min(56vw, 29dvh, 240px);
+      height: min(56vw, 29dvh, 240px);
     }
     @media (min-width: 768px) {
       .now-playing-art-box {
-        width: min(36dvh, 270px);
-        height: min(36dvh, 270px);
+        width: min(34dvh, 255px);
+        height: min(34dvh, 255px);
       }
     }
 
     /* Desktop & Tablet Only (>= 768px) — Mobile (< 768px) remains 100% untouched */
     @media (min-width: 768px) {
-      /* 1. Keep the bottom navigation tray visible and compact on desktop/tablet so bottom controls never disappear */
       .bottom-nav-tray {
         display: flex !important;
-        padding-top: 4px !important;
-        padding-bottom: 6px !important;
+        padding-top: 6px !important;
+        padding-bottom: 8px !important;
       }
 
       .bottom-nav-tray > div {
         height: 46px !important;
       }
 
-      /* 2. Slim down top header and bottom player dock to reclaim vertical height at 100% zoom */
       .app-top-header,
       .sidebar-top-header {
         min-height: 2.75rem !important;
@@ -160,7 +159,6 @@
         padding-bottom: 0.75rem !important;
       }
 
-      /* 3. Compact Library header, search bar, and Composers/Singers dropdowns on desktop/tablet */
       .desktop-library-shell {
         gap: 0.6rem !important;
       }
@@ -191,7 +189,6 @@
         grid-column: 1 / -1;
       }
 
-      /* 4. Denser responsive desktop album grid so full rows of albums show immediately at 100% zoom */
       .desktop-library-shell .desktop-albums-grid {
         grid-template-columns: repeat(auto-fill, minmax(145px, 1fr)) !important;
         gap: 0.75rem !important;
@@ -399,7 +396,7 @@
       <!-- Scrollable Viewport -->
       <div id="main-scroll-area" class="flex-1 overflow-y-auto px-4 sm:px-6 lg:px-10 pt-6 flex flex-col">
         <div id="view-outlet" class="flex-1"></div>
-        <footer class="text-center text-xs text-neutral-500 pt-8 pb-3 shrink-0">
+        <footer id="app-main-footer" class="text-center text-xs text-neutral-500 pt-8 pb-4 shrink-0">
           tune-S by <span class="text-neutral-300 font-bold">senthilkumar</span>
         </footer>
       </div>
@@ -501,8 +498,8 @@
   <!-- Solid Full-Width Bottom Chrome: Now-Playing Dock + Centered Floating Navigation Pill -->
   <div class="relative z-40 shrink-0 w-full bg-gradient-to-b from-[#141319] via-[#121118] to-[#0E0D13] border-t border-white/[0.08] shadow-[0_-12px_36px_rgba(0,0,0,0.85)]">
 
-    <!-- Full-Width Now-Playing Player Row -->
-    <footer class="apple-player-dock h-[76px] sm:h-[82px] px-3 sm:px-6 flex items-center justify-between gap-3">
+    <!-- Full-Width Now-Playing Player Row (auto-hidden when Now Playing view is open so controls aren't duplicated) -->
+    <footer id="mini-player-dock" class="apple-player-dock h-[76px] sm:h-[82px] px-3 sm:px-6 flex items-center justify-between gap-3">
 
       <!-- Left: Artwork & Track Metadata -->
       <div class="flex items-center gap-3 w-[30%] min-w-[130px] sm:min-w-[200px]">
@@ -1516,7 +1513,6 @@
       const u = String(url || '').trim();
       if (!u || u === FALLBACK_COVER_ART) return false;
       if (u.startsWith('data:image/svg+xml')) return false;
-      // Reject generic Archive.org collection thumbnails, audio spectrograms, and Archive.org waveform PNGs
       if (/archive\.org\/services\/img\//i.test(u)) return false;
       if (/_spectrogram|spectrogram|waveform|__ia_thumb/i.test(u)) return false;
       if (/archive\.org\/download\/.+\.(?:png)$/i.test(u) && !/(?:cover|folder|front|album|art)/i.test(u)) return false;
@@ -1608,14 +1604,12 @@
       const queries = [];
       if (cleaned) queries.push(cleaned);
       if (core && core.toLowerCase() !== cleaned.toLowerCase()) queries.push(core);
-      // Split hyphenated or colon-separated bilingual titles (e.g. "The Goat Life - Aadujeevitham", "Jailer: Original Soundtrack")
       if (/[-–:]/.test(core)) {
         core.split(/\s*[-–:]\s*/).forEach(part => {
           const p = part.trim();
           if (p.length >= 3) queries.push(p);
         });
       }
-      // Common Tamil/South Indian transliteration variants
       const translitPairs = [
         [/aayitha\s+ezhutu/i, ['Aaytha Ezhuthu', 'Aayutha Ezhuthu']],
         [/naanum\s+rowdy\s+dhaan/i, ['Naanum Rowdy Dhaan', 'Naanum Rowdy Thaan']],
@@ -1651,7 +1645,6 @@
       const targetCoreNorm = normalizeSearchText(stripLanguageAndYearTags(cleanDisplayAlbumName(cleanAlbumTitle, composerName)));
       if (!targetCoreNorm) return null;
 
-      // Build normalized sub-titles for hyphenated/colon titles
       const targetSubParts = stripLanguageAndYearTags(cleanDisplayAlbumName(cleanAlbumTitle, composerName))
         .split(/\s*[-–:]\s*/)
         .map(p => normalizeSearchText(p))
@@ -1668,7 +1661,6 @@
 
         const candArtist = item.artistName || '';
         const artistMatches = doesComposerMatchCandidate(composerName, candArtist);
-        // Allow Various Artists / Soundtrack compilations only when the album title matches closely
         const isSoundtrackCompilation = /various\s+artists|soundtrack/i.test(candArtist) &&
           /soundtrack|motion\s+picture|ost/i.test(item.collectionName || '');
         if (!artistMatches && !isSoundtrackCompilation) continue;
@@ -1819,7 +1811,6 @@
 
     function loadPermanentCovers() {
       try {
-        // Clear legacy v1 cover cache that previously stored cross-contaminated Archive root images
         try { localStorage.removeItem('tunes_s2_permanent_covers_v1'); } catch (e) {}
         const raw = safeStorageGet(PERMANENT_COVERS_KEY, '{}');
         const parsed = JSON.parse(raw || '{}');
@@ -1921,13 +1912,11 @@
             if (state.permanentCovers[alb.id] && isValidRealCoverUrl(state.permanentCovers[alb.id])) {
               alb.cover = state.permanentCovers[alb.id];
             } else {
-              // Purge unverified cached covers on load so stale/mismatched Archive root images never stick
               alb.cover = '';
               alb._onlineChecked = false;
             }
             applyCustomAlbumOverrideToAlbum(alb);
             const resolvedCov = getAlbumDisplayCover(alb);
-            // Deduplicate cached tracks with the same file stem in the same folder (keep original/oldest)
             const dedupMap = new Map();
             (alb.tracks || []).forEach(tr => {
               const cleaned = parseTrackTitleAndSingers(tr.title, alb.artist);
@@ -1992,7 +1981,6 @@
           }))
         }));
         if (!safeStorageSet(STORAGE_KEY, JSON.stringify(serializable))) {
-          // If full catalog exceeds 5MB localStorage quota, store lightweight metadata without full track paths
           const compact = serializable.slice(0, 120).map(a => ({ ...a, tracks: a.tracks.slice(0, 15) }));
           safeStorageSet(STORAGE_KEY, JSON.stringify(compact));
         }
@@ -2022,7 +2010,6 @@
       track._headerHydrated = true;
       let changed = false;
       try {
-        // Fetch first 1.5MB so embedded FLAC METADATA_BLOCK_PICTURE album covers are captured completely
         const resp = await fetch(track.url, { headers: { Range: 'bytes=0-1572863' } });
         if (!resp.ok && resp.status !== 206) return false;
         const buf = await resp.arrayBuffer();
@@ -2113,7 +2100,6 @@
                 if (picLen > 256 && p + picLen <= offset + blockLen) {
                   const imgSlice = buf.slice(p, p + picLen);
                   const safeMime = (mimeType && mimeType.startsWith('image/')) ? mimeType : 'image/jpeg';
-                  // Persist small embedded covers as Data URLs so they survive page reloads, or use Blob URL for large ones
                   let resolvedEmbeddedUrl = '';
                   if (picLen <= 450000) {
                     resolvedEmbeddedUrl = `data:${safeMime};base64,${arrayBufferToBase64(imgSlice)}`;
@@ -2292,7 +2278,6 @@
           if (matched) break;
         }
 
-        // Second pass: search by album name alone (handles soundtracks credited to Various Artists or director/label)
         if (!matched) {
           for (const qTitle of searchQueries.slice(0, 2)) {
             const q = encodeURIComponent(`${qTitle} Tamil Soundtrack`);
@@ -2352,7 +2337,6 @@
     async function processSingleAlbumHydration(alb) {
       let changed = false;
       const tracks = alb.tracks || [];
-      // 1. Inspect FLAC/WAV headers (up to 3 tracks) so embedded ALBUM tags and embedded METADATA_BLOCK_PICTURE covers are captured first
       let headerChecks = 0;
       for (const tr of tracks) {
         if (!tr._headerHydrated) {
@@ -2361,9 +2345,7 @@
         }
         if ((!isSuspiciousAlbumTitle(alb.title) && isValidRealCoverUrl(alb.cover) && tr.singers) || headerChecks >= 3) break;
       }
-      // 2. Match verified album title & cover art on Apple Music / Cover Art Archive / Wikipedia
       if (await fetchOnlineAlbumMetadataAndSingers(alb)) changed = true;
-      // 3. Enrich any remaining missing singer credits or cover art via song-level lookup (check up to 4 tracks per album)
       let songChecks = 0;
       for (const tr of tracks) {
         if ((!tr.singers || !isValidRealCoverUrl(alb.cover)) && songChecks < 4) {
@@ -2613,49 +2595,6 @@
     // ==========================================
     // Views & Navigation
     // ==========================================
-    function switchView(view, paramId = null) {
-      state.currentView = view;
-      if (view === 'home') {
-        if (homeHeroShowcaseIds.length) {
-          prevHomeHeroShowcaseIds = [...homeHeroShowcaseIds];
-        }
-        homeHeroShowcaseIds = [];
-      }
-      if (view === 'artist' && paramId) state.selectedArtistId = paramId;
-      if (view === 'album' && paramId) state.selectedAlbumId = paramId;
-      if (view === 'playlist' && paramId) {
-        state.selectedPlaylistId = paramId;
-        playlistEditState.active = false;
-      }
-      librarySingerDropdownOpen = false;
-      libraryComposerDropdownOpen = false;
-      toggleMobileSidebar(false);
-      updateNavHighlight();
-      renderCurrentView();
-      const scrollArea = document.getElementById('main-scroll-area');
-      const footerEl = scrollArea ? scrollArea.querySelector('footer') : null;
-      if (scrollArea) {
-        scrollArea.scrollTop = 0;
-        const isNowPlaying = view === 'now-playing';
-        scrollArea.classList.toggle('overflow-hidden', isNowPlaying);
-        scrollArea.classList.toggle('overflow-y-auto', !isNowPlaying);
-        if (isNowPlaying) {
-          scrollArea.style.paddingTop = '0.5rem';
-          scrollArea.style.paddingBottom = '0.5rem';
-        } else {
-          scrollArea.style.paddingTop = '';
-          scrollArea.style.paddingBottom = '';
-        }
-      }
-      if (footerEl) {
-        footerEl.classList.toggle('hidden', view === 'now-playing');
-      }
-    }
-
-    function openLibraryView() {
-      switchView('all-albums');
-    }
-
     function toggleMobileSidebar(forceState) {
       const sb = document.getElementById('sidebar');
       const bd = document.getElementById('mobile-backdrop');
@@ -2762,6 +2701,9 @@
     function renderCurrentView() {
       const container = document.getElementById('view-outlet') || document.getElementById('main-scroll-area');
       if (!container) return;
+      if (state.currentView !== 'now-playing') {
+        container.className = 'flex-1';
+      }
       switch (state.currentView) {
         case 'home':
           renderHomeView(container);
@@ -2797,29 +2739,38 @@
 
     function pickFreshHomeHeroAlbums() {
       if (homeHeroShowcaseIds.length === 4) {
-        const existing = homeHeroShowcaseIds.map(id => state.albums.find(a => a.id === id)).filter(Boolean);
+        const existing = homeHeroShowcaseIds
+          .map(id => state.albums.find(a => a.id === id))
+          .filter(a => a && isValidRealCoverUrl(a.cover));
         if (existing.length === 4) return existing;
       }
-      const verifiedPool = state.albums.filter(a => isValidRealCoverUrl(a.cover));
+
+      const uniqueVerifiedMap = new Map();
+      const seenCoverUrls = new Set();
+      for (const alb of state.albums) {
+        if (!alb || !isValidRealCoverUrl(alb.cover)) continue;
+        const normKey = normalizeSearchText(stripLanguageAndYearTags(alb.title)) || alb.id;
+        const covKey = String(alb.cover).trim();
+        if (uniqueVerifiedMap.has(normKey) || seenCoverUrls.has(covKey)) continue;
+        uniqueVerifiedMap.set(normKey, alb);
+        seenCoverUrls.add(covKey);
+      }
+
+      const verifiedPool = Array.from(uniqueVerifiedMap.values());
       const freshVerified = verifiedPool.filter(a => !prevHomeHeroShowcaseIds.includes(a.id));
       let chosen = [];
 
       if (freshVerified.length >= 4) {
         chosen = [...freshVerified].sort(() => Math.random() - 0.5).slice(0, 4);
-      } else if (verifiedPool.length >= 4) {
-        chosen = [...verifiedPool].sort(() => Math.random() - 0.5).slice(0, 4);
       } else {
-        const remaining = state.albums.filter(a => !verifiedPool.some(v => v.id === a.id));
-        chosen = [
-          ...verifiedPool,
-          ...[...remaining].sort(() => Math.random() - 0.5).slice(0, Math.max(0, 4 - verifiedPool.length))
-        ];
+        const shuffledFresh = [...freshVerified].sort(() => Math.random() - 0.5);
+        const remainder = verifiedPool
+          .filter(a => !shuffledFresh.some(f => f.id === a.id))
+          .sort(() => Math.random() - 0.5);
+        chosen = [...shuffledFresh, ...remainder].slice(0, 4);
       }
 
       homeHeroShowcaseIds = chosen.map(a => a.id);
-      chosen.forEach(alb => {
-        if (!isValidRealCoverUrl(alb.cover)) processSingleAlbumHydration(alb);
-      });
       return chosen;
     }
 
@@ -3007,21 +2958,21 @@
       const durTime = activeAudio && Number.isFinite(activeAudio.duration) && activeAudio.duration > 0 ? activeAudio.duration : (track.duration || 0);
       const pct = durTime > 0 ? Math.min(100, (curTime / durTime) * 100) : 0;
 
-      container.className = 'flex-1 h-full min-h-0 flex flex-col justify-center';
+      container.className = 'flex-1 min-h-0 flex flex-col justify-between';
       container.innerHTML = `
-        <div class="now-playing-stage w-full max-w-md mx-auto text-center px-2 py-1 sm:py-2 select-none">
-          <!-- Responsive Artwork sized by both vw and dvh so it never overflows on iPhone or Moto -->
+        <div class="now-playing-stage w-full max-w-md mx-auto text-center px-3 py-2 sm:py-3 select-none">
+          <!-- Responsive Artwork -->
           <div class="now-playing-art-box rounded-2xl sm:rounded-3xl overflow-hidden bg-neutral-900 shadow-[0_18px_45px_rgba(0,0,0,0.85)] border border-white/10 shrink-0 mx-auto">
             <img src="${track.cover}" onerror="handleCoverImageError(this, '${track.albumId}')" class="w-full h-full object-cover" />
           </div>
 
           <!-- Lossless Telemetry Pill -->
-          <div class="px-3 py-1 rounded-full bg-white/[0.06] border border-white/10 text-[9px] sm:text-[10px] font-extrabold tracking-[0.12em] text-neutral-300 shrink-0 max-w-full truncate">
+          <div class="px-3.5 py-1 rounded-full bg-white/[0.06] border border-white/10 text-[9px] sm:text-[10px] font-extrabold tracking-[0.12em] text-neutral-300 shrink-0 max-w-full truncate">
             ${escapeHtml(telemetry)}
           </div>
 
           <!-- Track Title, Composer, Album & Singers -->
-          <div class="w-full max-w-full space-y-0.5 px-1 shrink-0">
+          <div class="w-full max-w-full space-y-1 px-1 shrink-0">
             <h1 class="text-lg sm:text-2xl font-black text-white truncate leading-tight">${escapeHtml(track.title)}</h1>
             <div class="w-full max-w-full flex items-center justify-center gap-1.5 text-xs sm:text-sm font-bold text-[#FA243C] overflow-hidden">
               <button onclick="switchView('artist', '${track.artistId || 'ar-rahman'}')" class="hover:underline shrink-0">${escapeHtml(track.artist)}</button>
@@ -3032,7 +2983,7 @@
           </div>
 
           <!-- Scrubber Bar -->
-          <div class="w-full space-y-1 px-1 shrink-0">
+          <div class="w-full space-y-1.5 px-1 shrink-0">
             <input type="range" min="0" max="100" step="0.1" value="${pct}" style="--range-pct: ${pct}%"
               oninput="handleSeekInput(this.value)" onchange="handleSeekCommit(this.value)"
               class="apple-slider np-progress-slider w-full h-1.5" />
@@ -3044,79 +2995,41 @@
 
           <!-- Primary Transport Controls -->
           <div class="w-full flex items-center justify-between px-3 sm:px-5 shrink-0">
-            <button onclick="toggleShuffle()" class="np-shuffle-btn p-1.5 transition ${state.isShuffle ? 'text-[#FA243C]' : 'text-neutral-400 hover:text-white'}">
+            <button onclick="toggleShuffle()" class="np-shuffle-btn p-2 transition ${state.isShuffle ? 'text-[#FA243C]' : 'text-neutral-400 hover:text-white'}">
               <svg class="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/>
               </svg>
             </button>
-            <button onclick="prevTrack()" class="p-1.5 text-white hover:scale-105 active:scale-90 transition">
+            <button onclick="prevTrack()" class="p-2 text-white hover:scale-105 active:scale-90 transition">
               <svg class="w-6 h-6 sm:w-7 sm:h-7" fill="currentColor" viewBox="0 0 24 24"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/></svg>
             </button>
-            <button onclick="togglePlayPause()" class="w-13 h-13 sm:w-14 sm:h-14 rounded-full bg-white text-black hover:scale-105 active:scale-95 flex items-center justify-center shadow-xl transition" style="width: 52px; height: 52px;">
+            <button onclick="togglePlayPause()" class="rounded-full bg-white text-black hover:scale-105 active:scale-95 flex items-center justify-center shadow-xl transition" style="width: 56px; height: 56px;">
               ${state.isPlaying
                 ? '<svg class="w-6 h-6" fill="currentColor" viewBox="0 0 24 24"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>'
                 : '<svg class="w-6 h-6 ml-0.5" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>'}
             </button>
-            <button onclick="nextTrack()" class="p-1.5 text-white hover:scale-105 active:scale-90 transition">
+            <button onclick="nextTrack()" class="p-2 text-white hover:scale-105 active:scale-90 transition">
               <svg class="w-6 h-6 sm:w-7 sm:h-7" fill="currentColor" viewBox="0 0 24 24"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg>
             </button>
-            <button onclick="toggleRepeat()" class="np-repeat-btn p-1.5 relative transition ${state.repeatMode !== 'off' ? 'text-[#FA243C]' : 'text-neutral-400 hover:text-white'}">
+            <button onclick="toggleRepeat()" class="np-repeat-btn p-2 relative transition ${state.repeatMode !== 'off' ? 'text-[#FA243C]' : 'text-neutral-400 hover:text-white'}">
               <svg class="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M17 1l4 4-4 4"/><path stroke-linecap="round" stroke-linejoin="round" d="M3 11V9a4 4 0 014-4h14M7 23l-4-4 4-4"/><path stroke-linecap="round" stroke-linejoin="round" d="M21 13v2a4 4 0 01-4 4H3"/>
               </svg>
-              <span class="np-repeat-one-badge ${state.repeatMode === 'one' ? '' : 'hidden'} absolute top-0.5 right-0.5 text-[9px] font-black text-[#FA243C]">1</span>
+              <span class="np-repeat-one-badge ${state.repeatMode === 'one' ? '' : 'hidden'} absolute top-1 right-1 text-[9px] font-black text-[#FA243C]">1</span>
             </button>
           </div>
 
-          <!-- Action Buttons: Add to Playlist & Share Song (Always Visible Above Bottom Bar) -->
-          <div class="w-full flex items-center justify-center gap-2.5 shrink-0 pb-0.5">
-            <button onclick="openAddToPlaylistModal('${track.id}')" class="px-4 py-2 rounded-full bg-white/10 hover:bg-white/15 active:scale-95 text-xs font-bold text-white transition">
+          <!-- Action Buttons: Add to Playlist & Share Song with generous spacing -->
+          <div class="w-full flex items-center justify-center gap-3 shrink-0 pt-1 pb-2">
+            <button onclick="openAddToPlaylistModal('${track.id}')" class="px-5 py-2.5 rounded-full bg-white/10 hover:bg-white/15 active:scale-95 text-xs font-bold text-white transition">
               + Add to Playlist
             </button>
-            <button onclick="shareSong('${track.id}')" class="px-4 py-2 rounded-full bg-white/10 hover:bg-white/15 active:scale-95 text-xs font-bold text-white transition">
+            <button onclick="shareSong('${track.id}')" class="px-5 py-2.5 rounded-full bg-white/10 hover:bg-white/15 active:scale-95 text-xs font-bold text-white transition">
               Share Song
             </button>
           </div>
         </div>
       `;
-    }
-
-    function pickFreshHomeHeroAlbums() {
-      if (homeHeroShowcaseIds.length === 4) {
-        const existing = homeHeroShowcaseIds
-          .map(id => state.albums.find(a => a.id === id))
-          .filter(a => a && isValidRealCoverUrl(a.cover));
-        if (existing.length === 4) return existing;
-      }
-
-      // Deduplicate by normalized base album title and cover URL so the same album/edition or missing cover never repeats
-      const uniqueVerifiedMap = new Map();
-      const seenCoverUrls = new Set();
-      for (const alb of state.albums) {
-        if (!alb || !isValidRealCoverUrl(alb.cover)) continue;
-        const normKey = normalizeSearchText(stripLanguageAndYearTags(alb.title)) || alb.id;
-        const covKey = String(alb.cover).trim();
-        if (uniqueVerifiedMap.has(normKey) || seenCoverUrls.has(covKey)) continue;
-        uniqueVerifiedMap.set(normKey, alb);
-        seenCoverUrls.add(covKey);
-      }
-
-      const verifiedPool = Array.from(uniqueVerifiedMap.values());
-      const freshVerified = verifiedPool.filter(a => !prevHomeHeroShowcaseIds.includes(a.id));
-      let chosen = [];
-
-      if (freshVerified.length >= 4) {
-        chosen = [...freshVerified].sort(() => Math.random() - 0.5).slice(0, 4);
-      } else {
-        const shuffledFresh = [...freshVerified].sort(() => Math.random() - 0.5);
-        const remainder = verifiedPool
-          .filter(a => !shuffledFresh.some(f => f.id === a.id))
-          .sort(() => Math.random() - 0.5);
-        chosen = [...shuffledFresh, ...remainder].slice(0, 4);
-      }
-
-      homeHeroShowcaseIds = chosen.map(a => a.id);
-      return chosen;
     }
 
     function renderAllAlbumsView(container) {
@@ -3717,8 +3630,79 @@
       playSurpriseMe();
     }
 
+    function switchView(view, paramId = null) {
+      state.currentView = view;
+      if (view === 'home') {
+        if (homeHeroShowcaseIds.length) {
+          prevHomeHeroShowcaseIds = [...homeHeroShowcaseIds];
+        }
+        homeHeroShowcaseIds = [];
+      }
+      if (view === 'artist' && paramId) state.selectedArtistId = paramId;
+      if (view === 'album' && paramId) state.selectedAlbumId = paramId;
+      if (view === 'playlist' && paramId) {
+        state.selectedPlaylistId = paramId;
+        playlistEditState.active = false;
+      }
+      librarySingerDropdownOpen = false;
+      libraryComposerDropdownOpen = false;
+      toggleMobileSidebar(false);
+      updateNavHighlight();
+
+      const scrollArea = document.getElementById('main-scroll-area');
+      const footerEl = document.getElementById('app-main-footer') || (scrollArea ? scrollArea.querySelector('footer') : null);
+      const outletEl = document.getElementById('view-outlet');
+      const miniPlayerDock = document.getElementById('mini-player-dock');
+      const queueDrawer = document.getElementById('queue-drawer');
+      const ltChatDock = document.getElementById('listen-together-chat-dock');
+      const isNowPlaying = view === 'now-playing';
+
+      // Hide the mini-player bar on Now Playing so full-screen transport controls have generous breathing room above the bottom nav pill
+      if (miniPlayerDock) {
+        miniPlayerDock.classList.toggle('hidden', isNowPlaying);
+      }
+
+      // Adjust floating drawer & chat dock bottom offsets to match visible bottom chrome height
+      if (queueDrawer) {
+        queueDrawer.style.bottom = isNowPlaying ? '78px' : '';
+      }
+      if (ltChatDock) {
+        ltChatDock.style.bottom = isNowPlaying ? '86px' : '';
+      }
+
+      if (outletEl) {
+        outletEl.className = isNowPlaying ? 'flex-1 min-h-0 flex flex-col justify-between' : 'flex-1';
+      }
+
+      if (scrollArea) {
+        scrollArea.scrollTop = 0;
+        scrollArea.classList.toggle('overflow-hidden', isNowPlaying);
+        scrollArea.classList.toggle('overflow-y-auto', !isNowPlaying);
+        if (isNowPlaying) {
+          scrollArea.style.paddingTop = '0.75rem';
+          scrollArea.style.paddingBottom = '0.65rem';
+        } else {
+          scrollArea.style.paddingTop = '';
+          scrollArea.style.paddingBottom = '';
+        }
+      }
+
+      if (footerEl) {
+        footerEl.classList.remove('hidden');
+        footerEl.className = isNowPlaying
+          ? 'text-center text-xs text-neutral-400 pt-2.5 pb-1.5 shrink-0'
+          : 'text-center text-xs text-neutral-500 pt-8 pb-4 shrink-0';
+      }
+
+      renderCurrentView();
+    }
+
+    function openLibraryView() {
+      switchView('all-albums');
+    }
+
     // ==========================================
-    // Audio Playback Engine, Queue & MediaSession
+    // Playback Engine & Queue Controls
     // ==========================================
     function getCurrentTrack() {
       if (state.currentIndex >= 0 && state.currentIndex < state.queue.length) {
@@ -3729,13 +3713,17 @@
 
     function playAlbum(albumId, startIndex = 0) {
       const alb = state.albums.find(a => a.id === albumId);
-      if (!alb || !alb.tracks?.length) return;
+      if (!alb || !alb.tracks || !alb.tracks.length) return;
+      state.isRadioMode = false;
+      state.activeRadioArtistId = null;
       playTrackFromList(alb.tracks, startIndex);
     }
 
     function shuffleAlbum(albumId) {
       const alb = state.albums.find(a => a.id === albumId);
-      if (!alb || !alb.tracks?.length) return;
+      if (!alb || !alb.tracks || !alb.tracks.length) return;
+      state.isRadioMode = false;
+      state.activeRadioArtistId = null;
       state.isShuffle = true;
       syncShuffleRepeatUI();
       const shuffled = [...alb.tracks].sort(() => Math.random() - 0.5);
@@ -3744,34 +3732,46 @@
 
     function playPlaylist(playlistId, startIndex = 0) {
       const pl = state.playlists.find(p => p.id === playlistId);
-      if (!pl || !pl.tracks?.length) {
-        showToast('Playlist is empty');
+      if (!pl || !pl.tracks || !pl.tracks.length) {
+        showToast('This playlist is empty');
         return;
       }
+      state.isRadioMode = false;
+      state.activeRadioArtistId = null;
       playTrackFromList(pl.tracks, startIndex);
     }
 
     function playRadioStation(artistId) {
-      const tracks = [];
-      state.albums
-        .filter(a => a.artistId === artistId)
-        .forEach(alb => (alb.tracks || []).forEach(tr => tracks.push(tr)));
-      if (!tracks.length) {
-        showToast('No tracks loaded for this station yet');
+      const pool = [];
+      state.albums.forEach(alb => {
+        if (!artistId || artistId === 'all' || alb.artistId === artistId) {
+          (alb.tracks || []).forEach(tr => pool.push(tr));
+        }
+      });
+      if (!pool.length) {
+        showToast('No tracks available for this radio station yet');
         return;
       }
       state.isRadioMode = true;
-      state.activeRadioArtistId = artistId;
-      const shuffled = [...tracks].sort(() => Math.random() - 0.5);
+      state.activeRadioArtistId = artistId || 'all';
+      const shuffled = [...pool].sort(() => Math.random() - 0.5);
       playTrackFromList(shuffled, 0);
+      const artObj = ARTISTS_DIRECTORY.find(a => a.id === artistId);
+      showToast(artObj ? `Playing ${artObj.name} Radio` : 'Playing All-Star Radio');
     }
 
     function playSurpriseMe() {
-      const all = [];
-      state.albums.forEach(alb => (alb.tracks || []).forEach(tr => all.push(tr)));
-      if (!all.length) return;
-      const shuffled = [...all].sort(() => Math.random() - 0.5).slice(0, 80);
+      const pool = [];
+      state.albums.forEach(alb => (alb.tracks || []).forEach(tr => pool.push(tr)));
+      if (!pool.length) {
+        showToast('Syncing catalog tracks...');
+        return;
+      }
+      state.isRadioMode = true;
+      state.activeRadioArtistId = 'all';
+      const shuffled = [...pool].sort(() => Math.random() - 0.5);
       playTrackFromList(shuffled, 0);
+      showToast('Playing Surprise Mix');
     }
 
     function playTrackFromList(list, index = 0, startTime = 0, fromRemoteSync = false) {
@@ -3801,7 +3801,6 @@
         });
       }
 
-      // Reuse the single active HTMLAudioElement so iOS/Android lock-screen & CarPlay/Android Auto keep the active audio session alive across track transitions
       if (preloadedTrackId === track.id && preloadAudio) {
         preloadedTrackId = null;
       }
@@ -3829,7 +3828,6 @@
             if (!fromRemoteSync) broadcastListenTogetherPlayback('play');
           })
           .catch(() => {
-            // Retry once after metadata loads in case background network buffering delayed initial play()
             activeAudio.addEventListener('canplay', () => {
               if (!userExplicitlyPaused) {
                 activeAudio.play().then(() => {
@@ -4108,14 +4106,12 @@
     }
 
     function requestBackgroundPlaybackKeepAlive() {
-      // Request screen/system wake lock when supported so OS doesn't throttle background audio timers
       if ('wakeLock' in navigator && !backgroundWakeLock) {
         navigator.wakeLock.request('screen').then(lock => {
           backgroundWakeLock = lock;
           lock.addEventListener('release', () => { backgroundWakeLock = null; });
         }).catch(() => {});
       }
-      // Subtle silent WAV bridge keeps iOS Safari / Android Chrome / CarPlay audio focus uninterrupted between tracks
       try {
         if (!silentKeepAliveAudio) {
           silentKeepAliveAudio = new Audio('data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA');
@@ -4205,7 +4201,6 @@
 
       el.addEventListener('pause', () => {
         if (el !== activeAudio) return;
-        // If OS/Bluetooth/CarPlay did not pause via user action and track hasn't ended, resume automatically
         if (!userExplicitlyPaused && !el.ended && state.isPlaying) {
           setTimeout(() => {
             if (!userExplicitlyPaused && !el.ended && el.paused) {
@@ -4822,7 +4817,6 @@
         if (!isInline) img.crossOrigin = 'anonymous';
         img.onload = () => resolve(img);
         img.onerror = () => {
-          // If CORS blocks remote image fetch on canvas, retry via clean proxy or fallback preview element
           if (!isInline && !src.includes('weserv.nl')) {
             const proxyUrl = `https://images.weserv.nl/?url=${encodeURIComponent(src.replace(/^https?:\/\//, ''))}&w=720&h=720&fit=cover&output=jpg`;
             const proxyImg = new Image();
@@ -4876,7 +4870,6 @@
 
       showToast('Generating Share Card PNG...');
 
-      // Rich dark Apple-style gradient backdrop
       const grad = ctx.createLinearGradient(0, 0, W, H);
       grad.addColorStop(0, '#361324');
       grad.addColorStop(0.5, '#16131D');
@@ -4884,14 +4877,12 @@
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, W, H);
 
-      // Subtle ambient radial glow behind album art
       const glow = ctx.createRadialGradient(W / 2, 470, 60, W / 2, 470, 480);
       glow.addColorStop(0, 'rgba(250, 36, 60, 0.32)');
       glow.addColorStop(1, 'rgba(250, 36, 60, 0)');
       ctx.fillStyle = glow;
       ctx.fillRect(0, 0, W, H);
 
-      // Load appropriate album/song/playlist artwork (falling back to typographic cover if remote CORS fails)
       const previewEl = document.getElementById('share-preview-art');
       const primarySrc = p.cover || previewEl?.src || '';
       let coverImg = await loadCoverImageForCanvas(primarySrc);
@@ -4900,7 +4891,6 @@
         coverImg = await loadCoverImageForCanvas(typoSvg);
       }
 
-      // Draw centered rounded album art frame
       const artSize = 680;
       const artX = (W - artSize) / 2;
       const artY = 120;
@@ -4937,7 +4927,6 @@
       }
       ctx.restore();
 
-      // Subtle border around artwork
       ctx.save();
       ctx.beginPath();
       ctx.roundRect(artX, artY, artSize, artSize, radius);
@@ -4946,14 +4935,12 @@
       ctx.stroke();
       ctx.restore();
 
-      // Category badge
       const leftMargin = 100;
       const maxTextWidth = W - leftMargin * 2;
       ctx.fillStyle = '#FA243C';
       ctx.font = '800 30px Inter, -apple-system, sans-serif';
       ctx.fillText(`TUNE-S LOSSLESS • ${String(p.type || 'SONG').toUpperCase()}`, leftMargin, 880);
 
-      // Title (up to 2 wrapped lines)
       ctx.fillStyle = '#FFFFFF';
       ctx.font = '900 58px Inter, -apple-system, sans-serif';
       const titleLines = wrapCanvasText(ctx, p.title || '', maxTextWidth, 2);
@@ -4963,7 +4950,6 @@
         cursorY += 70;
       });
 
-      // Subtitle (artist / song count)
       ctx.fillStyle = '#E4E4E7';
       ctx.font = '600 38px Inter, -apple-system, sans-serif';
       const subLines = wrapCanvasText(ctx, p.subtitle || '', maxTextWidth, 1);
@@ -4972,7 +4958,6 @@
         cursorY += 56;
       }
 
-      // Meta line (album name / lossless tag)
       if (p.meta) {
         ctx.fillStyle = '#A1A1AA';
         ctx.font = '500 30px Inter, -apple-system, sans-serif';
@@ -4980,7 +4965,6 @@
         if (metaLines[0]) ctx.fillText(metaLines[0], leftMargin, cursorY + 12);
       }
 
-      // Footer branding
       ctx.fillStyle = 'rgba(255, 255, 255, 0.35)';
       ctx.font = '600 26px Inter, -apple-system, sans-serif';
       ctx.fillText('tune-S by senthilkumar', leftMargin, H - 64);
@@ -5427,7 +5411,6 @@
         }
       };
 
-      // Transport 1: Same-browser BroadcastChannel
       if (typeof BroadcastChannel !== 'undefined') {
         try {
           const bc = new BroadcastChannel(topic);
@@ -5436,12 +5419,10 @@
         } catch (e) {}
       }
 
-      // Transport 2: HTTPS JSON Polling via ntfy.sh (100% reliable on iOS Safari, Android Chrome & all cellular carriers)
       startNtfyJsonPolling(ntfyTopic, () => {
         announcePresenceAndSync();
       });
 
-      // Transport 3: Dual Redundant WSS MQTT Brokers (EMQX + HiveMQ)
       if (typeof mqtt !== 'undefined') {
         const brokers = [
           'wss://broker.emqx.io:8084/mqtt',
@@ -5472,7 +5453,6 @@
         });
       }
 
-      // Transport 4: PeerJS direct WebRTC channel
       if (typeof Peer !== 'undefined') {
         try {
           const peerId = isHost ? `tunes-wp-${roomSlug}` : undefined;
@@ -5495,7 +5475,6 @@
         } catch (e) {}
       }
 
-      // Guest verification: probe every 1.2s, fail cleanly after 7.5s if no active host exists
       if (!isHost) {
         if (state.ltJoinRetryTimer) clearInterval(state.ltJoinRetryTimer);
         state.ltJoinRetryTimer = setInterval(() => {
@@ -5527,7 +5506,6 @@
         }, 7500);
       }
 
-      // Host broadcasts active beacon + playback state every 2s
       if (state.ltHeartbeatTimer) clearInterval(state.ltHeartbeatTimer);
       state.ltHeartbeatTimer = setInterval(() => {
         if (!state.ltRoomCode) return;
@@ -5759,7 +5737,6 @@
       const wasConnected = state.ltPartnerConnected;
       confirmListenTogetherPartnerConnected(data.sender || 'Partner');
 
-      // Host acts as a multi-client mesh relay so Joiner X's messages/reactions reach Joiner Y & Z everywhere
       if (state.ltIsHost && ['chat', 'reaction', 'presence'].includes(data.type)) {
         const serialized = JSON.stringify(data);
         if (Array.isArray(state.ltHostConns)) {
@@ -6025,7 +6002,6 @@
     // Archive.org Catalog Sync & Initialization
     // ==========================================
     function deriveBestArchiveAlbumTitle(rawFolderPath, fileMeta, collectionMeta, identifier, composerName) {
-      // 1. Prefer embedded file-level album metadata (f.album) if valid
       const metaAlbumRaw = Array.isArray(fileMeta?.album) ? fileMeta.album[0] : (fileMeta?.album || '');
       const metaYearRaw = Array.isArray(fileMeta?.year) ? fileMeta.year[0] : (fileMeta?.year || fileMeta?.date || '');
       const cleanYear = String(metaYearRaw || collectionMeta?.metadata?.year || '').match(/\b(19|20)\d{2}\b/)?.[0] || '';
@@ -6040,7 +6016,6 @@
         }
       }
 
-      // 2. Walk path segments upward if the leaf folder was split on "/" (e.g. "Moon Walk (2026) [WEB/DL-FLAC]")
       const segments = String(rawFolderPath || '').split('/').map(s => s.trim()).filter(Boolean);
       for (let i = segments.length - 1; i >= 0; i--) {
         let seg = segments[i]
@@ -6055,7 +6030,6 @@
         }
       }
 
-      // 3. Fallback to collection metadata title or identifier
       const colTitle = cleanDisplayAlbumName(collectionMeta?.metadata?.title || identifier, composerName);
       return { title: colTitle || identifier, year: cleanYear || '2026', fromMetadata: false };
     }
@@ -6065,7 +6039,6 @@
       const rawAudioFiles = files.filter(f => /\.(flac|wav)$/i.test(f.name || ''));
       if (!rawAudioFiles.length) return [];
 
-      // Keep only original uploaded files (oldest mtime / source === 'original') and discard Archive.org derivative transcodes
       const originalByStem = new Map();
       rawAudioFiles.forEach(f => {
         const rawName = String(f.name || '');
@@ -6118,8 +6091,6 @@
           const albId = 'alb-' + hashStringHex(albumKey).toLowerCase();
           if (state.hiddenAlbums.includes(albId)) return;
 
-          // Match artwork located inside the album's own folder (or parent folder for split sub-folders).
-          // Also allow root-level cover images ONLY when the entire Archive.org item is a single album.
           const parentFolderName = rawFolderName.includes('/') ? rawFolderName.slice(0, rawFolderName.lastIndexOf('/')) : '';
           const folderImages = slashIdx > 0
             ? imageFiles.filter(img =>
@@ -6225,7 +6196,6 @@
               (existing.tracks || []).forEach(t => { t.cover = newAlb.cover; });
               addedOrUpdated = true;
             }
-            // Replace cached track list with deduplicated original-only tracks while preserving hydrated metadata
             const oldTrackMap = new Map((existing.tracks || []).map(t => [t.id, t]));
             const mergedTracks = newAlb.tracks.map(nt => {
               const old = oldTrackMap.get(nt.id);
@@ -6270,7 +6240,6 @@
       if (isSyncingCatalog) return;
       isSyncingCatalog = true;
       try {
-        // Fetch collections in parallel batches of 5 so albums appear within 1–2 seconds
         const batchSize = 5;
         for (let i = 0; i < MULTI_ALBUM_COLLECTIONS.length; i += batchSize) {
           const batch = MULTI_ALBUM_COLLECTIONS.slice(i, i + batchSize);
