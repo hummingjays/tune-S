@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#0B0B0F" />
+  <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="tune-S" />
@@ -22,6 +23,7 @@
     html, body {
       margin: 0;
       padding: 0;
+      width: 100%;
       height: 100%;
       height: 100dvh;
       min-height: -webkit-fill-available;
@@ -29,6 +31,18 @@
       color: #F5F5F7;
       font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
       overflow: hidden;
+    }
+    .app-top-header {
+      padding-top: env(safe-area-inset-top, 0px);
+      min-height: calc(3.5rem + env(safe-area-inset-top, 0px));
+    }
+    .sidebar-top-header {
+      padding-top: env(safe-area-inset-top, 0px);
+      min-height: calc(3.5rem + env(safe-area-inset-top, 0px));
+    }
+    .bottom-nav-tray {
+      padding-top: 6px;
+      padding-bottom: max(8px, calc(env(safe-area-inset-bottom, 0px) * 0.45));
     }
     .glass-panel {
       background: rgba(19, 19, 26, 0.88);
@@ -155,7 +169,7 @@
 
     <!-- Left Navigation Sidebar -->
     <aside id="sidebar" class="fixed lg:static inset-y-0 left-0 z-40 w-64 glass-panel border-r border-white/[0.08] flex flex-col transform -translate-x-full lg:translate-x-0 transition-transform duration-200 shrink-0">
-      <div class="h-14 px-4 border-b border-white/[0.08] flex items-center justify-between shrink-0">
+      <div class="sidebar-top-header px-4 border-b border-white/[0.08] flex items-center justify-between shrink-0">
         <button onclick="switchView('home')" class="flex items-center gap-2.5 text-left">
           <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-[#FA243C] to-[#FF5E7E] flex items-center justify-center shadow-lg shadow-[#FA243C]/30">
             <svg class="w-4 h-4 text-white" fill="currentColor" viewBox="0 0 24 24">
@@ -245,7 +259,7 @@
     <main class="flex-1 flex flex-col min-w-0 bg-gradient-to-b from-[#171219] via-[#0E0E13] to-[#0B0B0F] relative">
 
       <!-- Top Header Bar -->
-      <header class="h-14 px-4 sm:px-6 border-b border-white/[0.08] glass-panel flex items-center justify-between gap-3 shrink-0 z-20">
+      <header class="app-top-header px-4 sm:px-6 border-b border-white/[0.08] glass-panel flex items-center justify-between gap-3 shrink-0 z-20">
         <div class="flex items-center gap-3 min-w-0">
           <button onclick="toggleMobileSidebar(true)" class="lg:hidden p-2 -ml-2 rounded-lg text-neutral-300 hover:text-white hover:bg-white/10">
             <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" d="M4 6h16M4 12h16M4 18h16"/></svg>
@@ -506,8 +520,8 @@
     </footer>
 
     <!-- Solid Bottom Dock Tray with Centered iOS Floating Pill Navigation -->
-    <nav aria-label="Bottom Navigation" style="padding-bottom: max(12px, env(safe-area-inset-bottom));" class="w-full min-h-[78px] sm:min-h-[82px] bg-gradient-to-r from-[#121118] via-[#1B141E] to-[#121118] border-t border-white/[0.06] flex items-center justify-center px-3 pt-2">
-      <div class="w-full max-w-[440px] h-[58px] rounded-full bg-[#1C1B22]/95 backdrop-blur-2xl border border-white/[0.12] shadow-[0_10px_32px_rgba(0,0,0,0.85)] grid grid-cols-5 items-center px-1.5">
+    <nav aria-label="Bottom Navigation" class="bottom-nav-tray w-full bg-gradient-to-r from-[#121118] via-[#1B141E] to-[#121118] border-t border-white/[0.06] flex items-center justify-center px-3">
+      <div class="w-full max-w-[440px] h-[56px] rounded-full bg-[#1C1B22]/95 backdrop-blur-2xl border border-white/[0.12] shadow-[0_10px_32px_rgba(0,0,0,0.85)] grid grid-cols-5 items-center px-1.5">
         <button id="bottom-tab-home" onclick="switchView('home')" class="flex flex-col items-center justify-center gap-0.5 py-1 rounded-full transition text-[#FA243C]">
           <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
             <path d="M11.47 3.84a.75.75 0 011.06 0l8.69 8.69a.75.75 0 101.06-1.06l-8.689-8.69a2.25 2.25 0 00-3.182 0l-8.69 8.69a.75.75 0 001.061 1.06l8.69-8.69z"/>
