@@ -1269,6 +1269,7 @@
     let homeHeroShowcaseIds = [];
     let prevHomeHeroShowcaseIds = [];
     let homeTop10SongsCache = [];
+    let homeTop10AlbumsScrollLeft = 0;
     let lastSearchResults = [];
     let lastLibraryFilteredSongs = [];
     let librarySingerDropdownOpen = false;
@@ -2781,6 +2782,11 @@
     }
 
     function renderHomeView(container) {
+      const prevTop10Scroller = document.getElementById('home-top10-albums-scroll');
+      if (prevTop10Scroller) {
+        homeTop10AlbumsScrollLeft = prevTop10Scroller.scrollLeft;
+      }
+
       const totalAlbums = state.albums.length;
       const totalTracks = state.albums.reduce((sum, a) => sum + (a.tracks?.length || 0), 0);
       const heroAlbums = pickFreshHomeHeroAlbums();
@@ -2851,7 +2857,7 @@
               </div>
               <button onclick="openLibraryView()" class="text-xs font-bold text-[#FA243C] hover:underline">All ${totalAlbums} Albums →</button>
             </div>
-            <div class="flex items-stretch gap-3.5 overflow-x-auto pb-2">
+            <div id="home-top10-albums-scroll" onscroll="homeTop10AlbumsScrollLeft = this.scrollLeft" class="flex items-stretch gap-3.5 overflow-x-auto pb-2">
               ${top10Albums.map((alb, idx) => {
                 const cov = getAlbumDisplayCover(alb);
                 return `
@@ -2924,6 +2930,11 @@
           ` : ''}
         </div>
       `;
+
+      const nextTop10Scroller = document.getElementById('home-top10-albums-scroll');
+      if (nextTop10Scroller && homeTop10AlbumsScrollLeft > 0) {
+        nextTop10Scroller.scrollLeft = homeTop10AlbumsScrollLeft;
+      }
     }
 
     function continueTrackAction() {
@@ -3634,6 +3645,7 @@
     function switchView(view, paramId = null) {
       state.currentView = view;
       if (view === 'home') {
+        homeTop10AlbumsScrollLeft = 0;
         if (homeHeroShowcaseIds.length) {
           prevHomeHeroShowcaseIds = [...homeHeroShowcaseIds];
         }
