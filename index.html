@@ -99,7 +99,7 @@
     .eq-bar-4 { animation: eqSmoothWave 0.92s cubic-bezier(0.4, 0, 0.2, 1) infinite 0.52s; }
     .eq-paused { animation: none !important; transform: scaleY(0.28) !important; }
 
-    /* Responsive Now Playing viewport-locked layout with generous breathing room */
+    /* Responsive Now Playing viewport-locked layout across mobile, tablet & desktop */
     .now-playing-stage {
       flex: 1 1 auto;
       min-height: 0;
@@ -107,30 +107,36 @@
       flex-direction: column;
       align-items: center;
       justify-content: space-evenly;
-      gap: 0.5rem;
+      gap: clamp(0.35rem, 1.2dvh, 0.75rem);
       overflow: hidden;
     }
     .now-playing-art-box {
-      width: min(56vw, 29dvh, 240px);
-      height: min(56vw, 29dvh, 240px);
+      width: min(54vw, 28dvh, 235px);
+      height: min(54vw, 28dvh, 235px);
+    }
+    @media (max-height: 680px) {
+      .now-playing-art-box {
+        width: min(44vw, 23dvh, 180px);
+        height: min(44vw, 23dvh, 180px);
+      }
     }
     @media (min-width: 768px) {
       .now-playing-art-box {
-        width: min(34dvh, 255px);
-        height: min(34dvh, 255px);
+        width: min(35dvh, 270px);
+        height: min(35dvh, 270px);
       }
     }
 
-    /* Desktop & Tablet Only (>= 768px) — Mobile (< 768px) remains 100% untouched */
+    /* Desktop & Tablet Only (>= 768px) — Space-optimized density & fluid grids */
     @media (min-width: 768px) {
       .bottom-nav-tray {
         display: flex !important;
-        padding-top: 6px !important;
-        padding-bottom: 8px !important;
+        padding-top: 5px !important;
+        padding-bottom: 7px !important;
       }
 
       .bottom-nav-tray > div {
-        height: 46px !important;
+        height: 44px !important;
       }
 
       .app-top-header,
@@ -155,34 +161,34 @@
       }
 
       #main-scroll-area {
-        padding-top: 0.75rem !important;
-        padding-bottom: 0.75rem !important;
+        padding-top: 0.85rem !important;
+        padding-bottom: 0.85rem !important;
       }
 
       .desktop-library-shell {
-        gap: 0.6rem !important;
+        gap: 0.65rem !important;
       }
 
       .desktop-library-shell .desktop-library-header h1 {
-        font-size: 1.5rem !important;
+        font-size: 1.65rem !important;
         line-height: 1.15 !important;
       }
 
       .desktop-library-shell .desktop-library-filters {
         display: grid !important;
-        grid-template-columns: minmax(220px, 1.4fr) minmax(170px, 1fr) minmax(170px, 1fr);
-        gap: 0.5rem !important;
+        grid-template-columns: minmax(220px, 1.45fr) minmax(165px, 1fr) minmax(165px, 1fr);
+        gap: 0.55rem !important;
         align-items: center;
       }
 
       .desktop-library-shell .desktop-library-filters #library-filter-input {
-        padding-top: 0.5rem !important;
-        padding-bottom: 0.5rem !important;
+        padding-top: 0.55rem !important;
+        padding-bottom: 0.55rem !important;
       }
 
       .desktop-library-shell .desktop-library-filters .desktop-filter-btn {
-        padding-top: 0.5rem !important;
-        padding-bottom: 0.5rem !important;
+        padding-top: 0.55rem !important;
+        padding-bottom: 0.55rem !important;
       }
 
       .desktop-library-shell .desktop-library-filters .desktop-filter-status {
@@ -190,8 +196,8 @@
       }
 
       .desktop-library-shell .desktop-albums-grid {
-        grid-template-columns: repeat(auto-fill, minmax(145px, 1fr)) !important;
-        gap: 0.75rem !important;
+        grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)) !important;
+        gap: 0.85rem !important;
       }
     }
   </style>
@@ -394,9 +400,9 @@
       </header>
 
       <!-- Scrollable Viewport -->
-      <div id="main-scroll-area" class="flex-1 overflow-y-auto px-4 sm:px-6 lg:px-10 pt-6 flex flex-col">
+      <div id="main-scroll-area" class="flex-1 overflow-y-auto px-3.5 sm:px-6 lg:px-8 pt-4 sm:pt-5 flex flex-col">
         <div id="view-outlet" class="flex-1"></div>
-        <footer id="app-main-footer" class="text-center text-xs text-neutral-500 pt-8 pb-4 shrink-0">
+        <footer id="app-main-footer" class="text-center text-xs text-neutral-500 pt-6 pb-3 shrink-0">
           tune-S by <span class="text-neutral-300 font-bold">senthilkumar</span>
         </footer>
       </div>
@@ -499,11 +505,11 @@
   <div class="relative z-40 shrink-0 w-full bg-gradient-to-b from-[#141319] via-[#121118] to-[#0E0D13] border-t border-white/[0.08] shadow-[0_-12px_36px_rgba(0,0,0,0.85)]">
 
     <!-- Full-Width Now-Playing Player Row (auto-hidden when Now Playing view is open so controls aren't duplicated) -->
-    <footer id="mini-player-dock" class="apple-player-dock h-[76px] sm:h-[82px] px-3 sm:px-6 flex items-center justify-between gap-3">
+    <footer id="mini-player-dock" class="apple-player-dock h-[72px] sm:h-[78px] px-2.5 sm:px-5 flex items-center justify-between gap-2 sm:gap-3">
 
       <!-- Left: Artwork & Track Metadata -->
-      <div class="flex items-center gap-3 w-[30%] min-w-[130px] sm:min-w-[200px]">
-        <div onclick="switchView('now-playing')" class="relative w-12 h-12 sm:w-14 sm:h-14 rounded-lg overflow-hidden bg-neutral-900 shrink-0 shadow-lg cursor-pointer group">
+      <div class="flex items-center gap-2.5 sm:gap-3 flex-1 sm:flex-initial sm:w-[30%] min-w-0 sm:min-w-[190px]">
+        <div onclick="switchView('now-playing')" class="relative w-11 h-11 sm:w-13 sm:h-13 rounded-lg overflow-hidden bg-neutral-900 shrink-0 shadow-lg cursor-pointer group">
           <img id="player-art" src="data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20400%20400%22%3E%3Crect%20width%3D%22400%22%20height%3D%22400%22%20fill%3D%22%2318181F%22%2F%3E%3Ccircle%20cx%3D%22200%22%20cy%3D%22200%22%20r%3D%2280%22%20fill%3D%22none%22%20stroke%3D%22%23FA243C%22%20stroke-width%3D%225%22%2F%3E%3Ccircle%20cx%3D%22200%22%20cy%3D%22200%22%20r%3D%2222%22%20fill%3D%22%23FA243C%22%2F%3E%3C%2Fsvg%3E" alt="Album Art" class="w-full h-full object-cover object-top group-hover:scale-105 transition-transform" />
         </div>
         <div class="min-w-0 flex-1">
@@ -519,9 +525,9 @@
       </div>
 
       <!-- Center: Transport Controls & Scrubber -->
-      <div class="flex-1 max-w-xl flex flex-col items-center justify-center gap-1.5">
-        <div class="flex items-center gap-4 sm:gap-6">
-          <button id="btn-shuffle" onclick="toggleShuffle()" title="Shuffle" class="text-neutral-400 hover:text-white transition p-1">
+      <div class="shrink-0 sm:flex-1 sm:max-w-xl flex flex-col items-center justify-center gap-1 sm:gap-1.5">
+        <div class="flex items-center gap-2.5 sm:gap-5">
+          <button id="btn-shuffle" onclick="toggleShuffle()" title="Shuffle" class="hidden sm:inline-flex text-neutral-400 hover:text-white transition p-1">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/>
             </svg>
@@ -548,7 +554,7 @@
             </svg>
           </button>
 
-          <button id="btn-repeat" onclick="toggleRepeat()" title="Repeat" class="text-neutral-400 hover:text-white transition p-1 relative">
+          <button id="btn-repeat" onclick="toggleRepeat()" title="Repeat" class="hidden sm:inline-flex text-neutral-400 hover:text-white transition p-1 relative">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M17 1l4 4-4 4"/><path stroke-linecap="round" stroke-linejoin="round" d="M3 11V9a4 4 0 014-4h14M7 23l-4-4 4-4"/><path stroke-linecap="round" stroke-linejoin="round" d="M21 13v2a4 4 0 01-4 4H3"/>
             </svg>
@@ -556,7 +562,7 @@
           </button>
         </div>
 
-        <div class="w-full flex items-center gap-2.5">
+        <div class="hidden sm:flex w-full items-center gap-2.5">
           <span id="time-current" class="text-[10px] font-medium text-neutral-400 w-9 text-right tabular-nums">0:00</span>
           <div class="relative flex-1 flex items-center">
             <input
@@ -576,8 +582,8 @@
       </div>
 
       <!-- Right: Lossless Badge, Share, Add to Playlist, Volume -->
-      <div class="flex items-center justify-end gap-2 sm:gap-2.5 w-auto md:w-[30%] shrink-0">
-        <span id="player-format-badge" class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-white/[0.08] text-[9px] sm:text-[10px] font-bold tracking-wider text-neutral-300 border border-white/10 truncate max-w-[125px] sm:max-w-[170px]">
+      <div class="flex items-center justify-end gap-1.5 sm:gap-2.5 w-auto md:w-[30%] shrink-0">
+        <span id="player-format-badge" class="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded bg-white/[0.08] text-[9px] sm:text-[10px] font-bold tracking-wider text-neutral-300 border border-white/10 truncate max-w-[125px] lg:max-w-[170px]">
           LOSSLESS
         </span>
 
@@ -593,7 +599,7 @@
           </svg>
         </button>
 
-        <button onclick="toggleMute()" class="text-neutral-400 hover:text-white transition">
+        <button onclick="toggleMute()" class="hidden md:inline-flex text-neutral-400 hover:text-white transition">
           <svg id="icon-vol-high" class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
             <path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/>
           </svg>
@@ -610,7 +616,7 @@
           value="1"
           style="--range-pct: 100%"
           oninput="handleVolumeChange(this.value)"
-          class="apple-slider w-24 h-1"
+          class="hidden md:block apple-slider w-20 lg:w-24 h-1"
         />
       </div>
     </footer>
@@ -2405,22 +2411,22 @@
       const totalTracks = state.albums.reduce((acc, a) => acc + (a.tracks?.length || 0), 0);
 
       container.innerHTML = `
-        <div class="max-w-6xl mx-auto space-y-6">
-          <div class="space-y-3">
+        <div class="max-w-7xl mx-auto space-y-5 pb-4">
+          <div class="space-y-2.5">
             <div>
-              <h1 class="text-2xl sm:text-4xl font-black text-white">Search</h1>
+              <h1 class="text-2xl sm:text-3xl font-black text-white">Search</h1>
               <p class="text-xs text-neutral-400 mt-0.5">Instant search across ${state.albums.length} albums &amp; ${totalTracks} tracks</p>
             </div>
 
             <div class="relative w-full">
-              <svg class="w-5 h-5 text-neutral-400 absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <svg class="w-4 h-4 sm:w-5 sm:h-5 text-neutral-400 absolute left-3.5 sm:left-4 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 103.5 10.5a7.5 7.5 0 0013.15 6.15z"/>
               </svg>
               <input id="search-input-box" type="text" inputmode="search" enterkeyhint="search" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false"
                 value="${escapeHtml(state.searchQuery)}"
                 oninput="handleSearchInput(this.value)"
                 placeholder="Search songs, singers, albums, or composers..."
-                class="w-full bg-white/[0.08] border border-white/10 focus:border-[#FA243C] rounded-2xl pl-12 pr-10 py-3.5 text-sm sm:text-base text-white placeholder-neutral-400 outline-none transition" />
+                class="w-full bg-white/[0.08] border border-white/10 focus:border-[#FA243C] rounded-2xl pl-10 sm:pl-12 pr-10 py-2.5 sm:py-3 text-sm text-white placeholder-neutral-400 outline-none transition" />
               <button type="button" id="search-clear-btn" onclick="clearSearchInputBox()"
                 class="${state.searchQuery ? '' : 'hidden'} absolute right-3 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-white/15 hover:bg-white/25 text-xs font-bold text-neutral-200 flex items-center justify-center transition">✕</button>
             </div>
@@ -2461,17 +2467,17 @@
 
       if (!queryTokens.length) {
         target.innerHTML = `
-          <div class="space-y-4">
-            <h2 class="text-sm font-bold text-neutral-400 uppercase tracking-wider">Browse by Artist</h2>
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+          <div class="space-y-3">
+            <h2 class="text-xs font-extrabold text-neutral-400 uppercase tracking-wider">Browse by Artist (${ARTISTS_DIRECTORY.length})</h2>
+            <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2.5">
               ${ARTISTS_DIRECTORY.map(art => {
                 const count = state.albums.filter(a => a.artistId === art.id || normalizeSearchText(a.artist) === normalizeSearchText(art.name)).length;
                 return `
-                  <div onclick="switchView('artist', '${art.id}')" class="luxury-card rounded-2xl p-3 flex items-center gap-3.5 cursor-pointer transition">
-                    <img src="${art.cover}" onerror="this.src='${FALLBACK_COVER_ART}'" class="w-12 h-12 rounded-full object-cover object-top bg-neutral-900 shrink-0" />
+                  <div onclick="switchView('artist', '${art.id}')" class="luxury-card rounded-2xl p-2.5 flex items-center gap-3 cursor-pointer transition">
+                    <img src="${art.cover}" onerror="this.src='${FALLBACK_COVER_ART}'" class="w-11 h-11 rounded-full object-cover object-top bg-neutral-900 shrink-0" />
                     <div class="min-w-0 flex-1">
-                      <div class="text-sm font-bold text-white truncate">${escapeHtml(art.name)}</div>
-                      <div class="text-xs text-neutral-400">${count} albums</div>
+                      <div class="text-xs sm:text-sm font-bold text-white truncate">${escapeHtml(art.name)}</div>
+                      <div class="text-[11px] text-neutral-400">${count} albums</div>
                     </div>
                   </div>
                 `;
@@ -3324,14 +3330,14 @@
         : state.albums;
 
       target.innerHTML = `
-        <div class="space-y-6">
+        <div class="space-y-5">
           ${state.playlists.length && !queryTokens.length ? `
-            <section class="space-y-2.5">
-              <h2 class="text-sm font-extrabold uppercase tracking-wider text-neutral-400">Your Playlists (${state.playlists.length})</h2>
-              <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+            <section class="space-y-2">
+              <h2 class="text-xs font-extrabold uppercase tracking-wider text-neutral-400">Your Playlists (${state.playlists.length})</h2>
+              <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2.5">
                 ${state.playlists.map(pl => `
-                  <div onclick="switchView('playlist', '${pl.id}')" class="luxury-card rounded-2xl p-3 flex items-center gap-3 cursor-pointer transition">
-                    <img src="${pl.tracks?.[0]?.cover || FALLBACK_COVER_ART}" onerror="this.src='${FALLBACK_COVER_ART}'" class="w-11 h-11 rounded-xl object-cover shrink-0" />
+                  <div onclick="switchView('playlist', '${pl.id}')" class="luxury-card rounded-2xl p-2.5 flex items-center gap-2.5 cursor-pointer transition min-w-0">
+                    <img src="${pl.tracks?.[0]?.cover || FALLBACK_COVER_ART}" onerror="this.src='${FALLBACK_COVER_ART}'" class="w-10 h-10 rounded-xl object-cover shrink-0" />
                     <div class="min-w-0 flex-1">
                       <div class="text-xs font-bold text-white truncate">${escapeHtml(pl.name)}</div>
                       <div class="text-[11px] text-neutral-400">${pl.tracks?.length || 0} songs</div>
@@ -3342,17 +3348,17 @@
             </section>
           ` : ''}
 
-          <section class="space-y-3">
-            <h2 class="text-sm font-extrabold uppercase tracking-wider text-neutral-400">Albums (${filteredAlbums.length})</h2>
-            <div class="desktop-albums-grid grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
+          <section class="space-y-2.5">
+            <h2 class="text-xs font-extrabold uppercase tracking-wider text-neutral-400">Albums (${filteredAlbums.length})</h2>
+            <div class="desktop-albums-grid grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3 sm:gap-4">
               ${filteredAlbums.map(alb => {
                 const cov = getAlbumDisplayCover(alb);
                 return `
-                  <div onclick="switchView('album', '${alb.id}')" class="group cursor-pointer space-y-2">
+                  <div onclick="switchView('album', '${alb.id}')" class="group cursor-pointer space-y-1.5 min-w-0">
                     <div class="aspect-square rounded-2xl overflow-hidden bg-neutral-900 shadow-lg">
                       <img src="${cov}" onerror="handleCoverImageError(this, '${alb.id}')" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
                     </div>
-                    <div>
+                    <div class="min-w-0">
                       <div class="text-xs sm:text-sm font-bold text-white truncate group-hover:text-[#FA243C]">${escapeHtml(alb.title)}</div>
                       <div class="text-[11px] text-neutral-400 truncate">${escapeHtml(alb.artist)}</div>
                       <div class="text-[10px] text-neutral-500">${alb.tracks?.length || 0} Lossless Tracks</div>
@@ -3362,46 +3368,6 @@
               }).join('')}
             </div>
           </section>
-        </div>
-      `;
-    }
-
-    function renderAllSongsView(container) {
-      const allSongs = [];
-      state.albums.forEach(alb => (alb.tracks || []).forEach(tr => allSongs.push(tr)));
-      lastLibraryFilteredSongs = allSongs;
-      container.innerHTML = `
-        <div class="max-w-6xl mx-auto space-y-5">
-          <div class="flex items-end justify-between">
-            <div>
-              <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#FA243C]">COMPLETE TRACK CATALOG</div>
-              <h1 class="text-2xl sm:text-4xl font-black text-white mt-0.5">All Songs (${allSongs.length})</h1>
-            </div>
-            <button onclick="playTrackFromList(lastLibraryFilteredSongs, 0)" class="px-5 py-2.5 rounded-full bg-[#FA243C] hover:bg-[#E01E34] text-xs font-extrabold text-white shadow transition">
-              ▶ Play All
-            </button>
-          </div>
-          <div class="rounded-2xl bg-white/[0.03] border border-white/[0.07] divide-y divide-white/[0.06] overflow-hidden">
-            ${allSongs.slice(0, 250).map((tr, i) => {
-              const cur = getCurrentTrack();
-              const isPlayingThis = Boolean(cur && cur.id === tr.id);
-              return `
-                <div onclick="playTrackFromList(lastLibraryFilteredSongs, ${i})" class="flex items-center justify-between gap-3 px-4 py-2.5 hover:bg-white/[0.06] cursor-pointer transition group ${isPlayingThis ? 'bg-[#FA243C]/12' : ''}">
-                  <div class="flex items-center gap-3 min-w-0 flex-1">
-                    <div class="w-6 text-center text-xs text-neutral-500 shrink-0">
-                      ${isPlayingThis ? renderEqualizerBarsHtml(state.isPlaying) : i + 1}
-                    </div>
-                    <img src="${tr.cover}" onerror="handleCoverImageError(this, '${tr.albumId}')" class="w-10 h-10 rounded-lg object-cover shrink-0" />
-                    <div class="min-w-0 flex-1">
-                      <div class="text-sm font-semibold truncate ${isPlayingThis ? 'text-[#FA243C]' : 'text-white group-hover:text-[#FA243C]'}">${escapeHtml(tr.title)}</div>
-                      <div class="text-xs text-neutral-400 truncate">${tr.singers ? `${escapeHtml(tr.singers)} • ` : ''}${escapeHtml(tr.artist)} • ${escapeHtml(tr.albumTitle)}</div>
-                    </div>
-                  </div>
-                  <span class="text-xs text-neutral-500 tabular-nums shrink-0">${tr.durationFormatted || formatTime(tr.duration)}</span>
-                </div>
-              `;
-            }).join('')}
-          </div>
         </div>
       `;
     }
@@ -3416,43 +3382,78 @@
       const isArtistPlaying = Boolean(cur && state.isPlaying && artistTracks.some(t => t.id === cur.id));
 
       container.innerHTML = `
-        <div class="max-w-6xl mx-auto space-y-6">
-          <div class="rounded-3xl bg-gradient-to-br from-[#28131E] to-[#121218] border border-white/10 p-6 flex flex-col sm:flex-row items-center sm:items-end gap-5">
-            <img src="${artist.cover}" onerror="this.src='${FALLBACK_COVER_ART}'" class="w-28 h-28 sm:w-36 sm:h-36 rounded-2xl object-cover object-top shadow-2xl shrink-0" />
+        <div class="max-w-6xl mx-auto space-y-6 pb-6">
+          <div class="flex flex-col sm:flex-row items-center sm:items-end gap-5">
+            <img src="${artist.cover}" onerror="this.src='${FALLBACK_COVER_ART}'" class="w-36 h-36 sm:w-44 sm:h-44 rounded-full object-cover object-top shadow-2xl border border-white/10 shrink-0" />
             <div class="text-center sm:text-left space-y-2 flex-1 min-w-0">
-              <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#FA243C]">${escapeHtml(artist.genre)}</div>
+              <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#FA243C]">COMPOSER &amp; ARTIST</div>
               <h1 class="text-2xl sm:text-4xl font-black text-white truncate">${escapeHtml(artist.name)}</h1>
-              <p class="text-xs text-neutral-300">${escapeHtml(artist.tagline)} • ${artistAlbums.length} Albums • ${artistTracks.length} Tracks</p>
-              <div class="flex flex-wrap items-center justify-center sm:justify-start gap-2.5 pt-1">
-                <button onclick="playTrackFromList(lastLibraryFilteredSongs, 0)" class="px-5 py-2.5 rounded-full bg-[#FA243C] hover:bg-[#E01E34] text-white text-xs font-extrabold flex items-center gap-2 shadow transition">
-                  ${isArtistPlaying ? `${renderEqualizerBarsHtml(true, true)}<span>Playing</span>` : '<span>▶ Play Top Tracks</span>'}
+              <p class="text-xs text-neutral-300">${escapeHtml(artist.tagline)}</p>
+              <div class="text-xs text-neutral-400">${artistAlbums.length} Albums • ${artistTracks.length} Lossless Tracks</div>
+              <div class="flex flex-wrap items-center justify-center sm:justify-start gap-2.5 pt-2">
+                <button onclick="playTrackFromList(lastLibraryFilteredSongs, 0)" class="px-6 py-2.5 rounded-full bg-[#FA243C] hover:bg-[#E01E34] text-white text-xs sm:text-sm font-extrabold flex items-center gap-2 shadow-lg shadow-[#FA243C]/25 transition">
+                  ${isArtistPlaying ? `${renderEqualizerBarsHtml(true, true)}<span>Playing</span>` : '<span>▶ Play All</span>'}
                 </button>
-                <button onclick="playRadioStation('${artist.id}')" class="px-4 py-2.5 rounded-full bg-white/10 hover:bg-white/15 text-xs font-bold text-white transition">
-                  Start Radio
+                <button onclick="playRadioStation('${artist.id}')" class="px-5 py-2.5 rounded-full bg-white/10 hover:bg-white/15 text-xs sm:text-sm font-bold text-white transition">
+                  Artist Radio
                 </button>
               </div>
             </div>
           </div>
 
           <section class="space-y-3">
-            <h2 class="text-lg font-extrabold text-white">Albums (${artistAlbums.length})</h2>
-            <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
+            <h2 class="text-base sm:text-lg font-extrabold text-white">Albums (${artistAlbums.length})</h2>
+            <div class="desktop-albums-grid grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3 sm:gap-4">
               ${artistAlbums.map(alb => {
                 const cov = getAlbumDisplayCover(alb);
                 return `
-                  <div onclick="switchView('album', '${alb.id}')" class="group cursor-pointer space-y-2">
+                  <div onclick="switchView('album', '${alb.id}')" class="group cursor-pointer space-y-1.5 min-w-0">
                     <div class="aspect-square rounded-2xl overflow-hidden bg-neutral-900 shadow-lg">
                       <img src="${cov}" onerror="handleCoverImageError(this, '${alb.id}')" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
                     </div>
-                    <div>
+                    <div class="min-w-0">
                       <div class="text-xs sm:text-sm font-bold text-white truncate group-hover:text-[#FA243C]">${escapeHtml(alb.title)}</div>
-                      <div class="text-[11px] text-neutral-400">${alb.tracks?.length || 0} Lossless Tracks</div>
+                      <div class="text-[11px] text-neutral-400 truncate">${alb.year || '2026'} • ${alb.tracks?.length || 0} songs</div>
                     </div>
                   </div>
                 `;
               }).join('')}
             </div>
           </section>
+
+          ${artistTracks.length ? `
+            <section class="space-y-3">
+              <h2 class="text-base sm:text-lg font-extrabold text-white">All Tracks (${artistTracks.length})</h2>
+              <div class="rounded-2xl bg-white/[0.03] border border-white/[0.07] divide-y divide-white/[0.06] overflow-hidden">
+                ${artistTracks.slice(0, 150).map((tr, i) => {
+                  const isPlayingThis = Boolean(cur && cur.id === tr.id);
+                  return `
+                    <div onclick="playTrackFromList(lastLibraryFilteredSongs, ${i})" class="flex items-center justify-between gap-3 px-4 py-2.5 hover:bg-white/[0.06] cursor-pointer transition group ${isPlayingThis ? 'bg-[#FA243C]/12' : ''}">
+                      <div class="flex items-center gap-3 min-w-0 flex-1">
+                        <img src="${tr.cover}" onerror="handleCoverImageError(this, '${tr.albumId}')" class="w-10 h-10 rounded-lg object-cover shrink-0" />
+                        <div class="min-w-0 flex-1">
+                          <div class="flex items-center gap-2">
+                            ${isPlayingThis ? renderEqualizerBarsHtml(state.isPlaying) : ''}
+                            <span class="text-sm font-semibold truncate ${isPlayingThis ? 'text-[#FA243C]' : 'text-white group-hover:text-[#FA243C]'}">${escapeHtml(tr.title)}</span>
+                          </div>
+                          <div class="text-xs text-neutral-400 truncate">
+                            ${tr.singers ? `<span class="text-neutral-200 font-medium">${escapeHtml(tr.singers)}</span> • ` : ''}${escapeHtml(cleanDisplayAlbumName(tr.albumTitle))}
+                          </div>
+                        </div>
+                      </div>
+                      <div class="flex items-center gap-2 shrink-0">
+                        <button onclick="event.stopPropagation(); openAddToPlaylistModal('${tr.id}')" title="Add to Playlist"
+                          class="p-1.5 rounded-lg text-neutral-400 hover:text-white hover:bg-white/10 transition">
+                          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" d="M12 5v14M5 12h14"/></svg>
+                        </button>
+                        <span class="text-xs text-neutral-500 tabular-nums">${tr.durationFormatted || formatTime(tr.duration)}</span>
+                      </div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            </section>
+          ` : ''}
         </div>
       `;
     }
