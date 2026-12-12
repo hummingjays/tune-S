@@ -205,8 +205,8 @@
 <body class="h-[100dvh] w-screen overflow-hidden flex flex-col bg-[#0B0B0F] text-white select-none">
 
   <!-- Dual-Deck Gapless Audio Engines -->
-  <audio id="bg-audio-engine" preload="auto" playsinline webkit-playsinline></audio>
-  <audio id="bg-audio-preload" preload="auto" playsinline webkit-playsinline></audio>
+  <audio id="bg-audio-engine" crossorigin="anonymous" preload="auto" playsinline webkit-playsinline></audio>
+  <audio id="bg-audio-preload" crossorigin="anonymous" preload="auto" playsinline webkit-playsinline></audio>
 
   <!-- Single-Device Browser Authorization Gate -->
   <div id="device-access-gate" class="fixed inset-0 z-[200] flex items-center justify-center bg-[#09090D] p-4 overflow-y-auto">
@@ -1265,6 +1265,57 @@
     let userExplicitlyPaused = false;
     let backgroundWakeLock = null;
     let silentKeepAliveAudio = null;
+    let audioGainCtx = null;
+    let audioGainNode = null;
+    const connectedAudioElements = new WeakSet();
+    const corsBypassedAudioElements = new WeakSet();
+
+    function ensureWebAudioGainPipeline() {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return null;
+        if (!audioGainCtx) {
+          audioGainCtx = new AudioCtx();
+          audioGainNode = audioGainCtx.createGain();
+          audioGainNode.gain.value = state.isMuted ? 0 : state.volume;
+          audioGainNode.connect(audioGainCtx.destination);
+        }
+        if (audioGainCtx.state === 'suspended') {
+          audioGainCtx.resume().catch(() => {});
+        }
+        [audioPrimary, audioPreload].forEach(el => {
+          if (el && !connectedAudioElements.has(el) && !corsBypassedAudioElements.has(el)) {
+            try {
+              const srcNode = audioGainCtx.createMediaElementSource(el);
+              srcNode.connect(audioGainNode);
+              connectedAudioElements.add(el);
+            } catch (e) {}
+          }
+        });
+        return audioGainNode;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function applyEffectiveOutputVolume() {
+      const targetVol = state.isMuted ? 0 : Math.max(0, Math.min(1, Number(state.volume) || 0));
+      const gain = ensureWebAudioGainPipeline();
+      if (gain && audioGainCtx) {
+        try {
+          gain.gain.setValueAtTime(targetVol, audioGainCtx.currentTime);
+        } catch (e) {
+          gain.gain.value = targetVol;
+        }
+      }
+      [audioPrimary, audioPreload].forEach(el => {
+        if (!el) return;
+        try {
+          el.muted = state.isMuted;
+          el.volume = targetVol;
+        } catch (e) {}
+      });
+    }
 
     let homeHeroShowcaseIds = [];
     let prevHomeHeroShowcaseIds = [];
@@ -3817,10 +3868,13 @@
       if (preloadedTrackId === track.id && preloadAudio) {
         preloadedTrackId = null;
       }
+      if (!corsBypassedAudioElements.has(activeAudio)) {
+        activeAudio.crossOrigin = 'anonymous';
+      }
       activeAudio.src = track.url;
       activeAudio.load();
 
-      activeAudio.volume = state.isMuted ? 0 : state.volume;
+      applyEffectiveOutputVolume();
       if (startTime > 0) {
         const applyStartSeek = () => {
           try { activeAudio.currentTime = startTime; } catch (e) {}
@@ -3833,6 +3887,7 @@
       if (playPromise && typeof playPromise.then === 'function') {
         playPromise
           .then(() => {
+            applyEffectiveOutputVolume();
             state.isPlaying = true;
             syncPlayPauseIcons();
             updateMediaSessionPlaybackState('playing');
@@ -3844,6 +3899,7 @@
             activeAudio.addEventListener('canplay', () => {
               if (!userExplicitlyPaused) {
                 activeAudio.play().then(() => {
+                  applyEffectiveOutputVolume();
                   state.isPlaying = true;
                   syncPlayPauseIcons();
                   updateMediaSessionPlaybackState('playing');
@@ -3887,7 +3943,9 @@
       if (activeAudio.paused) {
         userExplicitlyPaused = false;
         requestBackgroundPlaybackKeepAlive();
+        applyEffectiveOutputVolume();
         activeAudio.play().then(() => {
+          applyEffectiveOutputVolume();
           state.isPlaying = true;
           syncPlayPauseIcons();
           updateMediaSessionPlaybackState('playing');
@@ -4023,7 +4081,7 @@
       const v = Math.max(0, Math.min(1, Number(val)));
       state.volume = v;
       state.isMuted = v === 0;
-      if (activeAudio) activeAudio.volume = v;
+      applyEffectiveOutputVolume();
       const slider = document.getElementById('volume-slider');
       if (slider) {
         slider.value = v;
@@ -4037,7 +4095,16 @@
 
     function toggleMute() {
       state.isMuted = !state.isMuted;
-      if (activeAudio) activeAudio.volume = state.isMuted ? 0 : state.volume;
+      if (!state.isMuted && state.volume === 0) {
+        state.volume = 0.75;
+      }
+      applyEffectiveOutputVolume();
+      const slider = document.getElementById('volume-slider');
+      if (slider) {
+        const displayVol = state.isMuted ? 0 : state.volume;
+        slider.value = displayVol;
+        slider.style.setProperty('--range-pct', `${Math.round(displayVol * 100)}%`);
+      }
       const hi = document.getElementById('icon-vol-high');
       const mu = document.getElementById('icon-vol-mute');
       if (hi) hi.classList.toggle('hidden', state.isMuted);
@@ -4231,6 +4298,20 @@
           el.play().catch(() => {});
         } else {
           nextTrack();
+        }
+      });
+
+      el.addEventListener('error', () => {
+        if (el !== activeAudio) return;
+        const curSrc = el.currentSrc || el.src;
+        if (el.crossOrigin && curSrc && !corsBypassedAudioElements.has(el)) {
+          corsBypassedAudioElements.add(el);
+          el.removeAttribute('crossorigin');
+          el.src = curSrc;
+          el.load();
+          if (!userExplicitlyPaused) {
+            el.play().catch(() => {});
+          }
         }
       });
     }
