@@ -24,12 +24,25 @@
       margin: 0;
       padding: 0;
       width: 100%;
+      max-width: 100%;
       height: 100%;
+      height: 100vh;
+      height: -webkit-fill-available;
       height: 100dvh;
       min-height: -webkit-fill-available;
       background-color: #0B0B0F;
       color: #F5F5F7;
-      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      font-family: -apple-system, BlinkMacSystemFont, 'Inter', sans-serif;
+      overflow: hidden;
+      -webkit-text-size-adjust: 100%;
+    }
+    .app-shell-root {
+      width: 100%;
+      max-width: 100%;
+      height: 100%;
+      height: 100vh;
+      height: -webkit-fill-available;
+      height: 100dvh;
       overflow: hidden;
     }
     .app-top-header {
@@ -42,12 +55,13 @@
     }
     .bottom-nav-tray {
       padding-top: 8px;
+      padding-bottom: 10px;
       padding-bottom: max(10px, calc(env(safe-area-inset-bottom, 0px) * 0.55));
     }
     .glass-panel {
-      background: rgba(19, 19, 26, 0.88);
-      backdrop-filter: blur(24px);
+      background: rgba(19, 19, 26, 0.94);
       -webkit-backdrop-filter: blur(24px);
+      backdrop-filter: blur(24px);
     }
     .luxury-card {
       background: linear-gradient(145deg, rgba(255,255,255,0.055), rgba(255,255,255,0.02));
@@ -57,6 +71,25 @@
       border-color: rgba(250, 36, 60, 0.35);
       background: linear-gradient(145deg, rgba(255,255,255,0.08), rgba(255,255,255,0.03));
     }
+
+    /* Fallback for iOS 12–14 Safari where CSS aspect-ratio is unsupported */
+    @supports not (aspect-ratio: 1 / 1) {
+      .aspect-square {
+        position: relative;
+        width: 100%;
+        height: 0;
+        padding-bottom: 100%;
+      }
+      .aspect-square > img,
+      .aspect-square > div {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+      }
+    }
+
     ::-webkit-scrollbar { width: 5px; height: 5px; }
     ::-webkit-scrollbar-track { background: transparent; }
     ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.14); border-radius: 999px; }
@@ -77,7 +110,10 @@
       background: #FFFFFF;
       box-shadow: 0 1px 4px rgba(0,0,0,0.65);
     }
-    #main-scroll-area { padding-bottom: 24px; }
+    #main-scroll-area {
+      padding-bottom: 24px;
+      -webkit-overflow-scrolling: touch;
+    }
 
     @keyframes eqSmoothWave {
       0%, 100% { transform: scaleY(0.22); }
@@ -99,7 +135,7 @@
     .eq-bar-4 { animation: eqSmoothWave 0.92s cubic-bezier(0.4, 0, 0.2, 1) infinite 0.52s; }
     .eq-paused { animation: none !important; transform: scaleY(0.28) !important; }
 
-    /* Responsive Now Playing viewport-locked layout across mobile, tablet & desktop */
+    /* Responsive Now Playing viewport-locked layout (uses vh so older iOS Safari < 15.4 works) */
     .now-playing-stage {
       flex: 1 1 auto;
       min-height: 0;
@@ -107,23 +143,53 @@
       flex-direction: column;
       align-items: center;
       justify-content: space-evenly;
-      gap: clamp(0.35rem, 1.2dvh, 0.75rem);
+      gap: 0.45rem;
       overflow: hidden;
     }
     .now-playing-art-box {
-      width: min(54vw, 28dvh, 235px);
-      height: min(54vw, 28dvh, 235px);
+      width: 190px;
+      height: 190px;
+      width: min(50vw, 26vh, 225px);
+      height: min(50vw, 26vh, 225px);
     }
     @media (max-height: 680px) {
       .now-playing-art-box {
-        width: min(44vw, 23dvh, 180px);
-        height: min(44vw, 23dvh, 180px);
+        width: 150px;
+        height: 150px;
+        width: min(42vw, 22vh, 175px);
+        height: min(42vw, 22vh, 175px);
+      }
+    }
+    /* Ultra-compact 320px width (iPod touch 5th/6th/7th gen & iPhone SE 1st gen) */
+    @media (max-width: 350px) {
+      .now-playing-art-box {
+        width: 136px;
+        height: 136px;
+      }
+      .apple-player-dock {
+        height: 64px !important;
+        padding-left: 8px !important;
+        padding-right: 8px !important;
+      }
+      .bottom-nav-tray {
+        padding-top: 5px !important;
+        padding-bottom: 6px !important;
+        padding-left: 6px !important;
+        padding-right: 6px !important;
+      }
+      .bottom-nav-pill {
+        height: 50px !important;
+      }
+      .bottom-nav-pill span {
+        font-size: 9px !important;
       }
     }
     @media (min-width: 768px) {
       .now-playing-art-box {
-        width: min(35dvh, 270px);
-        height: min(35dvh, 270px);
+        width: 260px;
+        height: 260px;
+        width: min(35vh, 270px);
+        height: min(35vh, 270px);
       }
     }
 
@@ -202,34 +268,34 @@
     }
   </style>
 </head>
-<body class="h-[100dvh] w-screen overflow-hidden flex flex-col bg-[#0B0B0F] text-white select-none">
+<body id="app-body-root" class="app-shell-root w-screen overflow-hidden flex flex-col bg-[#0B0B0F] text-white select-none">
 
   <!-- Dual-Deck Gapless Audio Engines -->
   <audio id="bg-audio-engine" crossorigin="anonymous" preload="auto" playsinline webkit-playsinline></audio>
   <audio id="bg-audio-preload" crossorigin="anonymous" preload="auto" playsinline webkit-playsinline></audio>
 
   <!-- Single-Device Browser Authorization Gate -->
-  <div id="device-access-gate" class="fixed inset-0 z-[200] flex items-center justify-center bg-[#09090D] p-4 overflow-y-auto">
-    <div class="max-w-md w-full rounded-3xl bg-[#16161E] border border-white/15 p-6 sm:p-8 space-y-5 shadow-[0_25px_70px_rgba(0,0,0,0.9)] text-center my-auto">
-      <div class="w-14 h-14 mx-auto rounded-2xl bg-gradient-to-br from-[#FA243C] to-[#FF526B] flex items-center justify-center shadow-lg shadow-[#FA243C]/30">
-        <svg class="w-7 h-7 text-white" fill="currentColor" viewBox="0 0 24 24">
+  <div id="device-access-gate" class="fixed inset-0 z-[200] flex items-center justify-center bg-[#09090D] p-3 sm:p-4 overflow-y-auto">
+    <div class="max-w-md w-full rounded-3xl bg-[#16161E] border border-white/15 p-5 sm:p-8 space-y-4 sm:space-y-5 shadow-[0_25px_70px_rgba(0,0,0,0.9)] text-center my-auto">
+      <div class="w-12 h-12 sm:w-14 sm:h-14 mx-auto rounded-2xl bg-gradient-to-br from-[#FA243C] to-[#FF526B] flex items-center justify-center shadow-lg shadow-[#FA243C]/30">
+        <svg class="w-6 h-6 sm:w-7 sm:h-7 text-white" fill="currentColor" viewBox="0 0 24 24">
           <path fill-rule="evenodd" d="M12 1.5a5.25 5.25 0 00-5.25 5.25v3a3 3 0 00-3 3v6.75a3 3 0 003 3h10.5a3 3 0 003-3v-6.75a3 3 0 00-3-3v-3c0-2.9-2.35-5.25-5.25-5.25zm3.75 8.25v-3a3.75 3.75 0 10-7.5 0v3h7.5z" clip-rule="evenodd"/>
         </svg>
       </div>
 
       <div class="space-y-1.5">
-        <div class="text-[11px] font-extrabold uppercase tracking-[0.14em] text-[#FA243C]">DEVICE AUTHORIZATION REQUIRED</div>
-        <h2 class="text-2xl sm:text-[26px] font-extrabold text-white tracking-tight">Unlock This Browser</h2>
+        <div class="text-[10px] sm:text-[11px] font-extrabold uppercase tracking-[0.14em] text-[#FA243C]">DEVICE AUTHORIZATION REQUIRED</div>
+        <h2 class="text-xl sm:text-[26px] font-extrabold text-white tracking-tight">Unlock This Browser</h2>
         <p class="text-xs sm:text-[13px] text-neutral-300 leading-relaxed pt-1">
           Access is bound per browser. Send your <strong class="text-white font-bold">Device Request Code</strong> to the Admin to receive a single-device <strong class="text-white font-bold">Unlock Key</strong>.
         </p>
       </div>
 
-      <div class="rounded-2xl bg-[#0D0D12] border border-white/10 p-4 space-y-2.5">
+      <div class="rounded-2xl bg-[#0D0D12] border border-white/10 p-3.5 sm:p-4 space-y-2">
         <div class="text-[10px] font-bold uppercase tracking-widest text-neutral-400">YOUR DEVICE REQUEST CODE</div>
-        <div class="flex items-center justify-center gap-3">
-          <code id="gate-device-code" class="text-xl sm:text-2xl font-mono font-extrabold tracking-widest text-white select-all">TS-0000-00</code>
-          <button type="button" onclick="copyGateDeviceCode()" class="px-3.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 active:scale-95 text-xs font-bold text-white transition">
+        <div class="flex items-center justify-center gap-2.5">
+          <code id="gate-device-code" class="text-lg sm:text-2xl font-mono font-extrabold tracking-widest text-white select-all">TS-0000-00</code>
+          <button type="button" onclick="copyGateDeviceCode()" class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 active:scale-95 text-xs font-bold text-white transition">
             Copy
           </button>
         </div>
@@ -242,18 +308,18 @@
         <label for="gate-unlock-key-input" class="block text-xs font-bold text-white">Single-Device Unlock Key</label>
         <input id="gate-unlock-key-input" type="text" placeholder="E.G. UNLOCK-XXXX-XXXX-XXXX"
           onkeydown="if(event.key==='Enter') submitDeviceUnlockKey()"
-          class="w-full bg-[#0D0D12] border border-white/15 focus:border-[#FA243C] rounded-2xl px-4 py-3 text-xs sm:text-sm font-mono text-white placeholder-neutral-500 uppercase outline-none transition" />
+          class="w-full bg-[#0D0D12] border border-white/15 focus:border-[#FA243C] rounded-2xl px-3.5 py-2.5 sm:py-3 text-xs sm:text-sm font-mono text-white placeholder-neutral-500 uppercase outline-none transition" />
         <p id="gate-unlock-error" class="hidden text-xs font-medium text-[#FA243C]"></p>
       </div>
 
       <button type="button" onclick="submitDeviceUnlockKey()"
-        class="w-full py-3.5 rounded-2xl bg-[#FA243C] hover:bg-[#E01E34] active:scale-[0.99] text-white text-sm font-extrabold shadow-lg shadow-[#FA243C]/25 transition">
+        class="w-full py-3 sm:py-3.5 rounded-2xl bg-[#FA243C] hover:bg-[#E01E34] active:scale-[0.99] text-white text-sm font-extrabold shadow-lg shadow-[#FA243C]/25 transition">
         Unlock Browser
       </button>
 
-      <div class="pt-3 border-t border-white/10 space-y-2">
+      <div class="pt-2.5 border-t border-white/10 space-y-2">
         <button type="button" id="gate-admin-signin-trigger" onclick="openAdminBypassFromGate(event)"
-          class="w-full py-2 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] active:scale-[0.99] text-xs font-semibold text-neutral-200 hover:text-white transition leading-relaxed cursor-pointer">
+          class="w-full py-2 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] active:scale-[0.99] text-[11px] sm:text-xs font-semibold text-neutral-200 hover:text-white transition leading-relaxed cursor-pointer">
           Admin on a new device? Sign in with Admin Credentials →
         </button>
         <div class="text-[11px] font-medium tracking-wide text-neutral-500">
@@ -361,19 +427,19 @@
     <main class="flex-1 flex flex-col min-w-0 bg-gradient-to-b from-[#171219] via-[#0E0E13] to-[#0B0B0F] relative">
 
       <!-- Top Header Bar -->
-      <header class="app-top-header px-4 sm:px-6 border-b border-white/[0.08] glass-panel flex items-center justify-between gap-3 shrink-0 z-20">
-        <div class="flex items-center gap-3 min-w-0">
-          <button onclick="toggleMobileSidebar(true)" class="lg:hidden p-2 -ml-2 rounded-lg text-neutral-300 hover:text-white hover:bg-white/10">
+      <header class="app-top-header px-3 sm:px-6 border-b border-white/[0.08] glass-panel flex items-center justify-between gap-2 sm:gap-3 shrink-0 z-20">
+        <div class="flex items-center gap-2 sm:gap-3 min-w-0">
+          <button onclick="toggleMobileSidebar(true)" class="lg:hidden p-1.5 sm:p-2 -ml-1.5 rounded-lg text-neutral-300 hover:text-white hover:bg-white/10">
             <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" d="M4 6h16M4 12h16M4 18h16"/></svg>
           </button>
-          <div id="breadcrumb-title" class="text-sm text-neutral-400 truncate">
+          <div id="breadcrumb-title" class="text-xs sm:text-sm text-neutral-400 truncate">
             <span class="text-white font-semibold">Home</span>
           </div>
         </div>
 
-        <div class="flex items-center gap-2 sm:gap-2.5 shrink-0">
+        <div class="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
           <button id="header-listen-together-btn" onclick="openListenTogetherModal()" title="Listen Together Watch Party"
-            class="px-3 py-1.5 rounded-full bg-white/[0.07] hover:bg-white/[0.14] border border-white/10 text-xs font-semibold text-neutral-200 flex items-center gap-1.5 transition">
+            class="px-2.5 sm:px-3 py-1.5 rounded-full bg-white/[0.07] hover:bg-white/[0.14] border border-white/10 text-xs font-semibold text-neutral-200 flex items-center gap-1.5 transition">
             <span id="header-lt-dot" class="w-2 h-2 rounded-full bg-[#FA243C]"></span>
             <svg class="w-3.5 h-3.5 text-[#FA243C]" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/>
@@ -381,26 +447,26 @@
             <span id="header-lt-label" class="hidden sm:inline">Listen Together</span>
           </button>
 
-          <button id="header-add-album-btn" onclick="openAddAlbumModal()" class="hidden px-3 py-1.5 rounded-full bg-[#FA243C]/15 hover:bg-[#FA243C]/25 border border-[#FA243C]/30 text-xs font-semibold text-[#FA243C] flex items-center gap-1.5 transition">
-            <span>+ Add Album</span>
+          <button id="header-add-album-btn" onclick="openAddAlbumModal()" class="hidden px-2.5 py-1.5 rounded-full bg-[#FA243C]/15 hover:bg-[#FA243C]/25 border border-[#FA243C]/30 text-[11px] font-semibold text-[#FA243C] flex items-center gap-1 transition">
+            <span>+ Add</span>
           </button>
 
-          <button id="admin-signin-btn" onclick="openAdminLoginModal()" class="px-3 py-1.5 rounded-full bg-white/[0.07] hover:bg-white/[0.14] text-xs font-semibold text-neutral-300 transition">
+          <button id="admin-signin-btn" onclick="openAdminLoginModal()" class="px-2.5 sm:px-3 py-1.5 rounded-full bg-white/[0.07] hover:bg-white/[0.14] text-[11px] sm:text-xs font-semibold text-neutral-300 transition">
             Sign In
           </button>
-          <div id="admin-badge-group" class="hidden flex items-center gap-1.5">
-            <button onclick="openAdminSettingsModal()" class="px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-[11px] font-bold text-emerald-300">Admin</button>
-            <button onclick="logoutAdmin()" class="px-2.5 py-1 rounded-full bg-white/10 text-[11px] font-semibold text-neutral-300">Sign Out</button>
+          <div id="admin-badge-group" class="hidden flex items-center gap-1">
+            <button onclick="openAdminSettingsModal()" class="px-2 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-[10px] sm:text-[11px] font-bold text-emerald-300">Admin</button>
+            <button onclick="logoutAdmin()" class="px-2 py-1 rounded-full bg-white/10 text-[10px] sm:text-[11px] font-semibold text-neutral-300">Out</button>
           </div>
 
-          <button onclick="toggleQueueDrawer()" title="Up Next Queue" class="p-2 rounded-full bg-white/[0.07] hover:bg-white/[0.14] text-neutral-200 transition">
+          <button onclick="toggleQueueDrawer()" title="Up Next Queue" class="p-1.5 sm:p-2 rounded-full bg-white/[0.07] hover:bg-white/[0.14] text-neutral-200 transition">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" d="M4 6h16M4 12h10M4 18h14"/></svg>
           </button>
         </div>
       </header>
 
       <!-- Scrollable Viewport -->
-      <div id="main-scroll-area" class="flex-1 overflow-y-auto px-3.5 sm:px-6 lg:px-8 pt-4 sm:pt-5 flex flex-col">
+      <div id="main-scroll-area" class="flex-1 overflow-y-auto px-3 sm:px-6 lg:px-8 pt-3.5 sm:pt-5 flex flex-col">
         <div id="view-outlet" class="flex-1"></div>
         <footer id="app-main-footer" class="text-center text-xs text-neutral-500 pt-6 pb-3 shrink-0">
           tune-S by <span class="text-neutral-300 font-bold">senthilkumar</span>
@@ -412,7 +478,7 @@
 
       <!-- Listen Together Bottom Messaging Window -->
       <section id="listen-together-chat-dock" aria-label="Listen Together Live Chat"
-        class="hidden fixed bottom-[168px] sm:bottom-[178px] right-3 sm:right-6 lg:right-8 z-40 w-[calc(100vw-1.5rem)] sm:w-[370px] rounded-2xl glass-panel border border-white/15 shadow-[0_20px_50px_rgba(0,0,0,0.85)] overflow-hidden flex-col transition-all duration-200">
+        class="hidden fixed bottom-[156px] sm:bottom-[178px] right-2 sm:right-6 lg:right-8 z-40 w-[calc(100vw-1rem)] sm:w-[370px] rounded-2xl glass-panel border border-white/15 shadow-[0_20px_50px_rgba(0,0,0,0.85)] overflow-hidden flex-col transition-all duration-200">
         <div onclick="toggleListenTogetherChatCollapse()" class="px-3.5 py-2.5 bg-gradient-to-r from-[#261420] via-[#1B1A24] to-[#171720] border-b border-white/10 flex items-center justify-between gap-2 cursor-pointer select-none">
           <div class="flex items-center gap-2 min-w-0">
             <span id="lt-chat-status-dot" class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse shrink-0"></span>
@@ -458,7 +524,7 @@
             </button>
           </div>
 
-          <div id="lt-chat-messages" class="h-44 sm:h-52 overflow-y-auto p-3 space-y-2 text-xs"></div>
+          <div id="lt-chat-messages" class="h-40 sm:h-52 overflow-y-auto p-3 space-y-2 text-xs"></div>
 
           <div class="px-3 py-1.5 border-t border-white/[0.06] bg-black/25 flex items-center justify-between gap-1">
             <span class="text-[10px] font-semibold text-neutral-500">React:</span>
@@ -485,7 +551,7 @@
       </section>
 
       <!-- Up Next Queue Drawer -->
-      <aside id="queue-drawer" class="fixed top-14 bottom-[154px] sm:bottom-[164px] right-0 w-80 max-w-[90vw] glass-panel border-l border-white/[0.08] z-30 transform translate-x-full transition-transform duration-200 flex flex-col shadow-2xl">
+      <aside id="queue-drawer" class="fixed top-14 bottom-[148px] sm:bottom-[164px] right-0 w-80 max-w-[90vw] glass-panel border-l border-white/[0.08] z-30 transform translate-x-full transition-transform duration-200 flex flex-col shadow-2xl">
         <div class="p-4 border-b border-white/[0.08] flex items-center justify-between">
           <div>
             <h3 class="text-sm font-bold text-white">Up Next</h3>
@@ -505,11 +571,11 @@
   <div class="relative z-40 shrink-0 w-full bg-gradient-to-b from-[#141319] via-[#121118] to-[#0E0D13] border-t border-white/[0.08] shadow-[0_-12px_36px_rgba(0,0,0,0.85)]">
 
     <!-- Full-Width Now-Playing Player Row (auto-hidden when Now Playing view is open so controls aren't duplicated) -->
-    <footer id="mini-player-dock" class="apple-player-dock h-[72px] sm:h-[78px] px-2.5 sm:px-5 flex items-center justify-between gap-2 sm:gap-3">
+    <footer id="mini-player-dock" class="apple-player-dock h-[70px] sm:h-[78px] px-2.5 sm:px-5 flex items-center justify-between gap-2 sm:gap-3">
 
       <!-- Left: Artwork & Track Metadata -->
-      <div class="flex items-center gap-2.5 sm:gap-3 flex-1 sm:flex-initial sm:w-[30%] min-w-0 sm:min-w-[190px]">
-        <div onclick="switchView('now-playing')" class="relative w-11 h-11 sm:w-13 sm:h-13 rounded-lg overflow-hidden bg-neutral-900 shrink-0 shadow-lg cursor-pointer group">
+      <div class="flex items-center gap-2 sm:gap-3 flex-1 sm:flex-initial sm:w-[30%] min-w-0 sm:min-w-[190px]">
+        <div onclick="switchView('now-playing')" class="relative w-10 h-10 sm:w-12 sm:h-12 rounded-lg overflow-hidden bg-neutral-900 shrink-0 shadow-lg cursor-pointer group">
           <img id="player-art" src="data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20400%20400%22%3E%3Crect%20width%3D%22400%22%20height%3D%22400%22%20fill%3D%22%2318181F%22%2F%3E%3Ccircle%20cx%3D%22200%22%20cy%3D%22200%22%20r%3D%2280%22%20fill%3D%22none%22%20stroke%3D%22%23FA243C%22%20stroke-width%3D%225%22%2F%3E%3Ccircle%20cx%3D%22200%22%20cy%3D%22200%22%20r%3D%2222%22%20fill%3D%22%23FA243C%22%2F%3E%3C%2Fsvg%3E" alt="Album Art" class="w-full h-full object-cover object-top group-hover:scale-105 transition-transform" />
         </div>
         <div class="min-w-0 flex-1">
@@ -526,7 +592,7 @@
 
       <!-- Center: Transport Controls & Scrubber -->
       <div class="shrink-0 sm:flex-1 sm:max-w-xl flex flex-col items-center justify-center gap-1 sm:gap-1.5">
-        <div class="flex items-center gap-2.5 sm:gap-5">
+        <div class="flex items-center gap-2 sm:gap-5">
           <button id="btn-shuffle" onclick="toggleShuffle()" title="Shuffle" class="hidden sm:inline-flex text-neutral-400 hover:text-white transition p-1">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/>
@@ -582,7 +648,7 @@
       </div>
 
       <!-- Right: Lossless Badge, Share, Add to Playlist, Volume -->
-      <div class="flex items-center justify-end gap-1.5 sm:gap-2.5 w-auto md:w-[30%] shrink-0">
+      <div class="flex items-center justify-end gap-1 sm:gap-2.5 w-auto md:w-[30%] shrink-0">
         <span id="player-format-badge" class="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded bg-white/[0.08] text-[9px] sm:text-[10px] font-bold tracking-wider text-neutral-300 border border-white/10 truncate max-w-[125px] lg:max-w-[170px]">
           LOSSLESS
         </span>
@@ -622,42 +688,42 @@
     </footer>
 
     <!-- Solid Bottom Dock Tray with Centered iOS Floating Pill Navigation -->
-    <nav aria-label="Bottom Navigation" class="bottom-nav-tray w-full bg-gradient-to-r from-[#121118] via-[#1B141E] to-[#121118] border-t border-white/[0.06] flex items-center justify-center px-3">
-      <div class="w-full max-w-[440px] h-[56px] rounded-full bg-[#1C1B22]/95 backdrop-blur-2xl border border-white/[0.12] shadow-[0_10px_32px_rgba(0,0,0,0.85)] grid grid-cols-5 items-center px-1.5">
+    <nav aria-label="Bottom Navigation" class="bottom-nav-tray w-full bg-gradient-to-r from-[#121118] via-[#1B141E] to-[#121118] border-t border-white/[0.06] flex items-center justify-center px-2.5 sm:px-3">
+      <div class="bottom-nav-pill w-full max-w-[440px] h-[54px] sm:h-[56px] rounded-full bg-[#1C1B22]/95 border border-white/[0.12] shadow-[0_10px_32px_rgba(0,0,0,0.85)] grid grid-cols-5 items-center px-1 sm:px-1.5">
         <button id="bottom-tab-home" onclick="switchView('home')" class="flex flex-col items-center justify-center gap-0.5 py-1 rounded-full transition text-[#FA243C]">
-          <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
+          <svg class="w-4 h-4 sm:w-5 sm:h-5" fill="currentColor" viewBox="0 0 24 24">
             <path d="M11.47 3.84a.75.75 0 011.06 0l8.69 8.69a.75.75 0 101.06-1.06l-8.689-8.69a2.25 2.25 0 00-3.182 0l-8.69 8.69a.75.75 0 001.061 1.06l8.69-8.69z"/>
             <path d="M12 5.432l8.159 8.159c.03.03.06.058.091.086v6.198c0 1.035-.84 1.875-1.875 1.875H15a.75.75 0 01-.75-.75v-4.5a.75.75 0 00-.75-.75h-3a.75.75 0 00-.75.75V21a.75.75 0 01-.75.75H5.625a1.875 1.875 0 01-1.875-1.875v-6.198a2.29 2.29 0 00.091-.086L12 5.43z"/>
           </svg>
-          <span class="text-[10px] font-semibold tracking-tight">Home</span>
+          <span class="text-[9.5px] sm:text-[10px] font-semibold tracking-tight">Home</span>
         </button>
 
         <button id="bottom-tab-now-playing" onclick="switchView('now-playing')" class="flex flex-col items-center justify-center gap-0.5 py-1 rounded-full transition text-neutral-400 hover:text-white">
-          <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
+          <svg class="w-4 h-4 sm:w-5 sm:h-5" fill="currentColor" viewBox="0 0 24 24">
             <path fill-rule="evenodd" d="M2.25 12c0-5.385 4.365-9.75 9.75-9.75s9.75 4.365 9.75 9.75-4.365 9.75-9.75 9.75S2.25 17.385 2.25 12zm14.024-.983a1.125 1.125 0 010 1.966l-5.603 3.113A1.125 1.125 0 019 15.113V8.887c0-.857.921-1.4 1.671-.983l5.603 3.113z" clip-rule="evenodd"/>
           </svg>
-          <span class="text-[10px] font-semibold tracking-tight">Now Playing</span>
+          <span class="text-[9.5px] sm:text-[10px] font-semibold tracking-tight whitespace-nowrap">Playing</span>
         </button>
 
         <button id="bottom-tab-radio" onclick="openRadioStationsAndPlayAll()" class="flex flex-col items-center justify-center gap-0.5 py-1 rounded-full transition text-neutral-400 hover:text-white">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24">
+          <svg class="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M5.636 18.364a9 9 0 010-12.728m12.728 0a9 9 0 010 12.728m-9.9-2.829a5 5 0 010-7.07m7.072 0a5 5 0 010 7.07M13 12a1 1 0 11-2 0 1 1 0 012 0z"/>
           </svg>
-          <span class="text-[10px] font-semibold tracking-tight">Radio</span>
+          <span class="text-[9.5px] sm:text-[10px] font-semibold tracking-tight">Radio</span>
         </button>
 
         <button id="bottom-tab-library" onclick="openLibraryView()" class="flex flex-col items-center justify-center gap-0.5 py-1 rounded-full transition text-neutral-400 hover:text-white">
-          <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
+          <svg class="w-4 h-4 sm:w-5 sm:h-5" fill="currentColor" viewBox="0 0 24 24">
             <path d="M5 4.5A1.5 1.5 0 016.5 3h11A1.5 1.5 0 0119 4.5v1A1.5 1.5 0 0117.5 7h-11A1.5 1.5 0 015 5.5v-1zM4 9.5A1.5 1.5 0 015.5 8h13A1.5 1.5 0 0120 9.5v9a2.5 2.5 0 01-2.5 2.5h-11A2.5 2.5 0 014 18.5v-9zm9.5 2.25a.75.75 0 00-1.5 0v3.34a2.25 2.25 0 101.5 2.16V13.5h1.25a.75.75 0 000-1.5h-1.25v-.25z"/>
           </svg>
-          <span class="text-[10px] font-semibold tracking-tight">Library</span>
+          <span class="text-[9.5px] sm:text-[10px] font-semibold tracking-tight">Library</span>
         </button>
 
         <button id="bottom-tab-search" onclick="switchView('search')" class="flex flex-col items-center justify-center gap-0.5 py-1 rounded-full transition text-neutral-400 hover:text-white">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <svg class="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 103.5 10.5a7.5 7.5 0 0013.15 6.15z"/>
           </svg>
-          <span class="text-[10px] font-semibold tracking-tight">Search</span>
+          <span class="text-[9.5px] sm:text-[10px] font-semibold tracking-tight">Search</span>
         </button>
       </div>
     </nav>
@@ -665,7 +731,7 @@
 
   <!-- Add Song to Playlist Modal -->
   <div id="add-to-playlist-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
-    <div class="bg-[#1B1B22] border border-white/10 rounded-2xl max-w-sm w-full p-6 shadow-2xl space-y-4">
+    <div class="bg-[#1B1B22] border border-white/10 rounded-2xl max-w-sm w-full p-5 sm:p-6 shadow-2xl space-y-4">
       <div class="flex items-center justify-between">
         <h3 class="text-base font-bold text-white truncate pr-2">Add to Playlist</h3>
         <button onclick="closeAddToPlaylistModal()" class="text-neutral-400 hover:text-white p-1">
@@ -686,7 +752,7 @@
 
   <!-- Edit Album (Rename & Change Cover Saved to Browser) Modal -->
   <div id="edit-album-modal" class="fixed inset-0 z-[90] hidden items-center justify-center bg-black/80 backdrop-blur-md p-4 overflow-y-auto">
-    <div class="bg-[#1B1B22] border border-white/12 rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-4 my-auto">
+    <div class="bg-[#1B1B22] border border-white/12 rounded-3xl max-w-md w-full p-5 sm:p-6 shadow-2xl space-y-4 my-auto">
       <div class="flex items-center justify-between">
         <div>
           <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#FA243C]">BROWSER CUSTOMIZATION</div>
@@ -698,18 +764,18 @@
         </button>
       </div>
 
-      <div class="flex items-center gap-4 bg-black/35 border border-white/10 rounded-2xl p-3">
-        <img id="edit-album-preview-img" src="" onerror="this.src=window.FALLBACK_COVER_ART" class="w-20 h-20 rounded-xl object-cover shrink-0 shadow-lg bg-neutral-900" />
+      <div class="flex items-center gap-3.5 bg-black/35 border border-white/10 rounded-2xl p-3">
+        <img id="edit-album-preview-img" src="" onerror="this.src=window.FALLBACK_COVER_ART" class="w-16 h-16 sm:w-20 sm:h-20 rounded-xl object-cover shrink-0 shadow-lg bg-neutral-900" />
         <div class="min-w-0 flex-1 space-y-2">
           <div class="text-xs font-bold text-white">Album Cover</div>
-          <label class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-bold text-white cursor-pointer transition">
+          <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-bold text-white cursor-pointer transition">
             <svg class="w-3.5 h-3.5 text-[#FA243C]" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M12 15V3m0 0l-4 4m4-4l4 4"/>
             </svg>
             <span>Upload Image</span>
             <input id="edit-album-cover-file" type="file" accept="image/*" onchange="handleEditAlbumCoverFile(event)" class="hidden" />
           </label>
-          <p class="text-[10px] text-neutral-400">Choose JPG/PNG/WebP from your device or paste an image URL below.</p>
+          <p class="text-[10px] text-neutral-400">Choose JPG/PNG/WebP or paste an image URL below.</p>
         </div>
       </div>
 
@@ -734,8 +800,8 @@
           Reset Default
         </button>
         <div class="flex items-center gap-2">
-          <button type="button" onclick="closeEditAlbumModal()" class="px-4 py-2 rounded-xl text-xs font-semibold text-neutral-300 hover:bg-white/10 transition">Cancel</button>
-          <button type="button" onclick="submitEditAlbumModal()" class="px-5 py-2 rounded-xl text-xs font-extrabold bg-[#FA243C] hover:bg-[#E01E34] text-white shadow-lg shadow-[#FA243C]/25 transition">
+          <button type="button" onclick="closeEditAlbumModal()" class="px-3.5 py-2 rounded-xl text-xs font-semibold text-neutral-300 hover:bg-white/10 transition">Cancel</button>
+          <button type="button" onclick="submitEditAlbumModal()" class="px-4 py-2 rounded-xl text-xs font-extrabold bg-[#FA243C] hover:bg-[#E01E34] text-white shadow-lg shadow-[#FA243C]/25 transition">
             Save Changes
           </button>
         </div>
@@ -807,9 +873,9 @@
         <div class="rounded-2xl bg-white/[0.04] border border-white/10 p-4 space-y-2.5">
           <div class="text-xs font-bold text-white">2. Join a Friend's Room</div>
           <div class="flex items-center gap-2">
-            <input id="lt-join-code-input" type="text" placeholder="Enter Room Code (e.g. TUNES-4829)"
+            <input id="lt-join-code-input" type="text" placeholder="Room Code (TUNES-4829)"
               onkeydown="if(event.key==='Enter') joinListenTogetherRoomFromInput()"
-              class="flex-1 bg-black/45 border border-white/15 focus:border-[#FA243C] rounded-xl px-3 py-2 text-xs font-mono text-white placeholder-neutral-500 outline-none uppercase transition" />
+              class="flex-1 min-w-0 bg-black/45 border border-white/15 focus:border-[#FA243C] rounded-xl px-3 py-2 text-xs font-mono text-white placeholder-neutral-500 outline-none uppercase transition" />
             <button id="lt-join-submit-btn" onclick="joinListenTogetherRoomFromInput()" class="px-4 py-2 rounded-xl bg-white text-black hover:bg-neutral-200 text-xs font-bold shrink-0 transition">
               Join
             </button>
@@ -821,8 +887,8 @@
   </div>
 
   <!-- Toast Notification -->
-  <div id="toast" class="fixed bottom-40 left-1/2 -translate-x-1/2 z-[120] pointer-events-none opacity-0 transition-opacity duration-200">
-    <div id="toast-inner" class="px-4 py-2 rounded-full bg-neutral-900/95 border border-white/15 text-xs font-medium text-white shadow-xl backdrop-blur-md"></div>
+  <div id="toast" class="fixed bottom-40 left-1/2 -translate-x-1/2 z-[120] pointer-events-none opacity-0 transition-opacity duration-200 max-w-[90vw]">
+    <div id="toast-inner" class="px-4 py-2 rounded-full bg-neutral-900/95 border border-white/15 text-xs font-medium text-white shadow-xl backdrop-blur-md truncate"></div>
   </div>
 
   <!-- Create Playlist Modal -->
@@ -873,7 +939,7 @@
 
   <!-- Import Playlist Modal -->
   <div id="import-playlist-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-md p-4 overflow-y-auto">
-    <div class="bg-[#1B1B22] border border-white/12 rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-4 my-auto">
+    <div class="bg-[#1B1B22] border border-white/12 rounded-3xl max-w-md w-full p-5 sm:p-6 shadow-2xl space-y-4 my-auto">
       <div class="flex items-center justify-between">
         <div>
           <h3 class="text-lg font-extrabold text-white">Add / Import Playlist</h3>
@@ -974,7 +1040,7 @@
 
   <!-- Admin Settings & Single-Device Key Generator Modal -->
   <div id="admin-settings-modal" class="fixed inset-0 z-[250] hidden items-center justify-center bg-black/85 backdrop-blur-md p-4 overflow-y-auto">
-    <div class="bg-[#1B1B22] border border-white/15 rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-5 my-auto">
+    <div class="bg-[#1B1B22] border border-white/15 rounded-3xl max-w-md w-full p-5 sm:p-6 shadow-2xl space-y-5 my-auto">
       <div class="flex items-center justify-between">
         <div>
           <div class="text-[10px] font-extrabold uppercase tracking-widest text-emerald-400">ADMIN CONSOLE</div>
@@ -1053,7 +1119,7 @@
             <option value="Govind Vasantha">Govind Vasantha</option>
             <option value="Harris Jayaraj">Harris Jayaraj</option>
             <option value="Hesham Abdul Wahab">Hesham Abdul Wahab</option>
-            <option value="Hummingjays">Hummingjays</option>
+            <option value="tune-S Exclusive">tune-S Exclusive</option>
             <option value="Ilayaraja">Ilayaraja</option>
             <option value="Nivas K. Prasanna">Nivas K. Prasanna</option>
             <option value="Others">Others</option>
@@ -1078,15 +1144,15 @@
 
   <!-- Rich Share Card Modal -->
   <div id="share-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-md p-4">
-    <div class="bg-[#1B1B22] border border-white/12 rounded-3xl max-w-sm w-full p-6 shadow-2xl space-y-4">
+    <div class="bg-[#1B1B22] border border-white/12 rounded-3xl max-w-sm w-full p-5 sm:p-6 shadow-2xl space-y-4">
       <div class="flex items-center justify-between">
         <h3 id="share-modal-heading" class="text-base font-extrabold text-white">Share</h3>
         <button type="button" onclick="closeShareModal()" class="text-neutral-400 hover:text-white p-1.5 rounded-full hover:bg-white/10 transition">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" d="M6 18L18 6M6 6l12 12"/></svg>
         </button>
       </div>
-      <div class="rounded-2xl bg-gradient-to-br from-[#2B121E] to-[#121218] border border-white/10 p-4 flex items-center gap-3.5">
-        <img id="share-preview-art" src="" onerror="this.src=window.FALLBACK_COVER_ART" class="w-16 h-16 rounded-xl object-cover shrink-0 shadow-lg" />
+      <div class="rounded-2xl bg-gradient-to-br from-[#2B121E] to-[#121218] border border-white/10 p-3.5 sm:p-4 flex items-center gap-3.5">
+        <img id="share-preview-art" src="" onerror="this.src=window.FALLBACK_COVER_ART" class="w-14 h-14 sm:w-16 sm:h-16 rounded-xl object-cover shrink-0 shadow-lg" />
         <div class="min-w-0 flex-1">
           <span id="share-card-type-pill" class="text-[9px] font-extrabold uppercase tracking-widest text-[#FA243C]">SONG</span>
           <div id="share-preview-title" class="text-sm font-extrabold text-white truncate mt-0.5"></div>
@@ -1131,6 +1197,29 @@
 
   <script>
     // ==========================================
+    // iOS / iPod touch Viewport & Compatibility Guard
+    // ==========================================
+    const IS_IOS_WEBKIT = /iPad|iPhone|iPod/.test(navigator.userAgent || '') ||
+      (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+    function syncLegacyIosViewportHeight() {
+      const rootEl = document.getElementById('app-body-root') || document.body;
+      const vh = (window.visualViewport && window.visualViewport.height) || window.innerHeight;
+      if (rootEl && vh > 0) {
+        rootEl.style.height = `${vh}px`;
+      }
+    }
+
+    if (IS_IOS_WEBKIT) {
+      syncLegacyIosViewportHeight();
+      window.addEventListener('resize', syncLegacyIosViewportHeight);
+      window.addEventListener('orientationchange', () => setTimeout(syncLegacyIosViewportHeight, 120));
+      if (window.visualViewport) {
+        window.visualViewport.addEventListener('resize', syncLegacyIosViewportHeight);
+      }
+    }
+
+    // ==========================================
     // Core Constants, State & Safe Storage Helpers
     // ==========================================
     const STORAGE_KEY = 'tunes_s2_albums_v1';
@@ -1161,7 +1250,7 @@
       { id: 'govind-vasantha', name: 'Govind Vasantha', genre: 'Tamil & Malayalam', tagline: '96 & Violin-Driven Nostalgia', cover: 'https://archive.org/services/img/GovindVasantha' },
       { id: 'harris-jayaraj', name: 'Harris Jayaraj', genre: 'Tamil Soundtrack', tagline: 'Melodic Perfection & Acoustic Purity', cover: 'https://archive.org/services/img/harris_202611' },
       { id: 'hesham-abdul-wahab', name: 'Hesham Abdul Wahab', genre: 'Malayalam & Tamil', tagline: 'Hridayam & Sufi-Infused Melodies', cover: 'https://archive.org/services/img/hesham_202611' },
-      { id: 'hummingjays', name: 'Hummingjays', genre: 'Lossless Originals & Curations', tagline: 'Curated High-Fidelity Originals & Covers', cover: 'https://archive.org/services/img/hummingjays' },
+      { id: 'hummingjays', name: 'tune-S Exclusive', genre: 'Lossless Originals & Curations', tagline: 'Curated High-Fidelity Originals & Covers', cover: 'https://archive.org/services/img/hummingjays' },
       { id: 'ilayaraja', name: 'Ilayaraja', genre: 'Tamil Classics', tagline: 'Isaignani • Maestro of Symphony & Folk', cover: 'https://archive.org/services/img/ilayaraja_202611' },
       { id: 'nivas-k-prasanna', name: 'Nivas K. Prasanna', genre: 'Tamil Soundtrack', tagline: 'Orchestral & Melodic Craftsmanship', cover: 'https://archive.org/services/img/nivas-k-prasanna' },
       { id: 'others', name: 'Others', genre: 'Multi-Composer Soundtracks', tagline: 'Charan Raj & Diverse Cinema Gems', cover: 'https://archive.org/services/img/charan-raj' },
@@ -1185,7 +1274,7 @@
       { identifier: 'GovindVasantha', artistId: 'govind-vasantha', defaultArtist: 'Govind Vasantha', genre: 'Tamil & Malayalam' },
       { identifier: 'harris_202611', artistId: 'harris-jayaraj', defaultArtist: 'Harris Jayaraj', genre: 'Tamil Soundtrack' },
       { identifier: 'hesham_202611', artistId: 'hesham-abdul-wahab', defaultArtist: 'Hesham Abdul Wahab', genre: 'Malayalam & Tamil' },
-      { identifier: 'hummingjays', artistId: 'hummingjays', defaultArtist: 'Hummingjays', genre: 'Lossless Originals & Curations' },
+      { identifier: 'hummingjays', artistId: 'hummingjays', defaultArtist: 'tune-S Exclusive', genre: 'Lossless Originals & Curations' },
       { identifier: 'ilayaraja_202611', artistId: 'ilayaraja', defaultArtist: 'Ilayaraja', genre: 'Tamil Classics' },
       { identifier: 'nivas-k-prasanna', artistId: 'nivas-k-prasanna', defaultArtist: 'Nivas K. Prasanna', genre: 'Tamil Soundtrack' },
       { identifier: 'charan-raj', artistId: 'others', defaultArtist: 'Others', genre: 'Multi-Composer Soundtracks' },
@@ -1271,6 +1360,8 @@
     const corsBypassedAudioElements = new WeakSet();
 
     function ensureWebAudioGainPipeline() {
+      // On iOS / iPod touch WebKit, routing cross-origin <audio> through AudioContext silences audio output.
+      if (IS_IOS_WEBKIT) return null;
       try {
         const AudioCtx = window.AudioContext || window.webkitAudioContext;
         if (!AudioCtx) return null;
@@ -1521,7 +1612,7 @@
       'govind vasantha': ['govind vasantha', 'govind menon'],
       'harris jayaraj': ['harris jayaraj', 'harris'],
       'hesham abdul wahab': ['hesham abdul wahab'],
-      'hummingjays': ['hummingjays', 'humming jays'],
+      'tune s exclusive': ['tune s exclusive', 'tune-s exclusive', 'tunes exclusive', 'hummingjays', 'humming jays'],
       'ilayaraja': ['ilayaraja', 'ilaiyaraaja', 'ilayaraaja'],
       'nivas k prasanna': ['nivas k prasanna', 'nivas k. prasanna'],
       'others': ['others', 'charan raj', 'charanraj'],
@@ -1958,6 +2049,10 @@
             return true;
           });
           state.albums.forEach(alb => {
+            if (alb.artistId === 'hummingjays' || /^humming\s*jays$/i.test(String(alb.artist || '').trim())) {
+              alb.artistId = 'hummingjays';
+              alb.artist = 'tune-S Exclusive';
+            }
             const strippedTitle = stripLeadingComposerPrefix(alb.title, alb.artist);
             if (strippedTitle && strippedTitle !== alb.title) {
               alb.title = strippedTitle;
@@ -2590,15 +2685,15 @@
           ${matchedAlbums.length ? `
             <section class="space-y-3">
               <h2 class="text-base font-bold text-white">Albums (${matchedAlbums.length})</h2>
-              <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
+              <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 sm:gap-4">
                 ${matchedAlbums.slice(0, 20).map(alb => {
                   const displayCover = getAlbumDisplayCover(alb);
                   return `
-                    <div onclick="switchView('album', '${alb.id}')" class="group cursor-pointer space-y-2">
+                    <div onclick="switchView('album', '${alb.id}')" class="group cursor-pointer space-y-2 min-w-0">
                       <div class="aspect-square rounded-2xl overflow-hidden bg-neutral-900 shadow-lg">
                         <img src="${displayCover}" onerror="handleCoverImageError(this, '${alb.id}')" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
                       </div>
-                      <div>
+                      <div class="min-w-0">
                         <div class="text-xs sm:text-sm font-bold text-white truncate group-hover:text-[#FA243C]">${escapeHtml(alb.title)}</div>
                         <div class="text-[11px] text-neutral-400 truncate">${escapeHtml(alb.artist)}</div>
                       </div>
@@ -2620,25 +2715,25 @@
                   const cur = getCurrentTrack();
                   const isPlayingThis = Boolean(cur && cur.id === tr.id);
                   return `
-                    <div onclick="playTrackFromList(lastSearchResults, ${i})" class="flex items-center justify-between gap-3 px-4 py-2.5 hover:bg-white/[0.06] cursor-pointer transition group ${isPlayingThis ? 'bg-[#FA243C]/12' : ''}">
-                      <div class="flex items-center gap-3 min-w-0 flex-1">
+                    <div onclick="playTrackFromList(lastSearchResults, ${i})" class="flex items-center justify-between gap-2.5 sm:gap-3 px-3 sm:px-4 py-2.5 hover:bg-white/[0.06] cursor-pointer transition group ${isPlayingThis ? 'bg-[#FA243C]/12' : ''}">
+                      <div class="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
                         <img src="${tr.cover}" onerror="handleCoverImageError(this, '${tr.albumId}')" class="w-10 h-10 rounded-lg object-cover shrink-0" />
                         <div class="min-w-0 flex-1">
                           <div class="flex items-center gap-2">
                             ${isPlayingThis ? renderEqualizerBarsHtml(state.isPlaying) : ''}
-                            <span class="text-sm font-semibold truncate ${isPlayingThis ? 'text-[#FA243C]' : 'text-white group-hover:text-[#FA243C]'}">${escapeHtml(tr.title)}</span>
+                            <span class="text-xs sm:text-sm font-semibold truncate ${isPlayingThis ? 'text-[#FA243C]' : 'text-white group-hover:text-[#FA243C]'}">${escapeHtml(tr.title)}</span>
                           </div>
-                          <div class="text-xs text-neutral-400 truncate">
+                          <div class="text-[11px] sm:text-xs text-neutral-400 truncate">
                             ${tr.singers ? `<span class="text-neutral-200 font-medium">${escapeHtml(tr.singers)}</span> • ` : ''}${escapeHtml(tr.artist)} • ${escapeHtml(tr.albumTitle)}
                           </div>
                         </div>
                       </div>
-                      <div class="flex items-center gap-2 shrink-0">
+                      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
                         <button onclick="event.stopPropagation(); openAddToPlaylistModal('${tr.id}')" title="Add to Playlist"
                           class="p-1.5 rounded-lg text-neutral-400 hover:text-white hover:bg-white/10 transition">
                           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" d="M12 5v14M5 12h14"/></svg>
                         </button>
-                        <span class="text-xs text-neutral-500 tabular-nums">${tr.durationFormatted || formatTime(tr.duration)}</span>
+                        <span class="text-[11px] sm:text-xs text-neutral-500 tabular-nums">${tr.durationFormatted || formatTime(tr.duration)}</span>
                       </div>
                     </div>
                   `;
@@ -2856,44 +2951,44 @@
       const continueTrack = getCurrentTrack() || state.lastPlayedTrack || top10Songs[0] || null;
 
       container.innerHTML = `
-        <div class="max-w-6xl mx-auto space-y-8 pb-6">
-          <section class="rounded-[28px] bg-gradient-to-b from-[#2A131F] via-[#18151E] to-[#13131A] border border-white/10 p-6 sm:p-8 text-center space-y-5 shadow-[0_20px_60px_rgba(0,0,0,0.65)]">
-            <div class="text-[10px] sm:text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#FA243C]">TUNE-S LOSSLESS COLLECTION</div>
-            <h1 class="text-3xl sm:text-5xl font-black tracking-tight text-white leading-[1.08]">
+        <div class="max-w-6xl mx-auto space-y-6 sm:space-y-8 pb-6">
+          <section class="rounded-[24px] sm:rounded-[28px] bg-gradient-to-b from-[#2A131F] via-[#18151E] to-[#13131A] border border-white/10 p-4 sm:p-8 text-center space-y-4 sm:space-y-5 shadow-[0_20px_60px_rgba(0,0,0,0.65)]">
+            <div class="text-[10px] sm:text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#FA243C]">TUNE-S LOSSLESS COLLECTION</div>
+            <h1 class="text-2xl sm:text-5xl font-black tracking-tight text-white leading-[1.1]">
               Every Artist. Every<br/>Soundtrack.
             </h1>
             <p class="text-xs sm:text-sm text-neutral-300 max-w-md mx-auto leading-relaxed">
               Stream high-fidelity soundtracks across ${ARTISTS_DIRECTORY.length} legendary composers • ${totalAlbums} albums &amp; ${totalTracks} tracks.
             </p>
 
-            <div class="flex flex-wrap items-center justify-center gap-3 pt-1">
-              <button onclick="openRadioStationsAndPlayAll()" class="px-6 py-3 rounded-full bg-[#FA243C] hover:bg-[#E01E34] active:scale-95 text-white text-xs sm:text-sm font-extrabold flex items-center gap-2 shadow-lg shadow-[#FA243C]/30 transition">
+            <div class="flex flex-wrap items-center justify-center gap-2 sm:gap-3 pt-1">
+              <button onclick="openRadioStationsAndPlayAll()" class="px-5 sm:px-6 py-2.5 sm:py-3 rounded-full bg-[#FA243C] hover:bg-[#E01E34] active:scale-95 text-white text-xs sm:text-sm font-extrabold flex items-center gap-2 shadow-lg shadow-[#FA243C]/30 transition">
                 <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
                 <span>Play Radio</span>
               </button>
-              <button onclick="playSurpriseMe()" class="px-6 py-3 rounded-full bg-white/[0.08] hover:bg-white/[0.15] border border-white/10 active:scale-95 text-white text-xs sm:text-sm font-bold transition">
+              <button onclick="playSurpriseMe()" class="px-5 sm:px-6 py-2.5 sm:py-3 rounded-full bg-white/[0.08] hover:bg-white/[0.15] border border-white/10 active:scale-95 text-white text-xs sm:text-sm font-bold transition">
                 Surprise Me
               </button>
             </div>
 
             <div class="flex justify-center">
-              <button onclick="openListenTogetherModal()" class="px-6 py-2.5 rounded-full bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 text-emerald-300 text-xs sm:text-sm font-bold transition">
+              <button onclick="openListenTogetherModal()" class="px-5 sm:px-6 py-2 sm:py-2.5 rounded-full bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 text-emerald-300 text-xs sm:text-sm font-bold transition">
                 Listen Together
               </button>
             </div>
 
-            <div class="grid grid-cols-4 gap-2.5 sm:gap-4 pt-3 max-w-xl mx-auto">
+            <div class="grid grid-cols-4 gap-2 sm:gap-4 pt-2 max-w-xl mx-auto">
               ${heroAlbums.length ? heroAlbums.map(alb => {
                 const cov = getAlbumDisplayCover(alb);
                 return `
                   <div onclick="switchView('album', '${alb.id}')" title="${escapeHtml(alb.title)}"
-                    class="aspect-square rounded-2xl overflow-hidden bg-neutral-900 border border-white/10 shadow-lg cursor-pointer group">
+                    class="aspect-square rounded-xl sm:rounded-2xl overflow-hidden bg-neutral-900 border border-white/10 shadow-lg cursor-pointer group">
                     <img src="${cov}" onerror="handleCoverImageError(this, '${alb.id}')" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
                   </div>
                 `;
               }).join('') : [0, 1, 2, 3].map(() => `
-                <div class="aspect-square rounded-2xl bg-white/[0.04] border border-white/10 flex flex-col items-center justify-center p-2 text-center">
-                  <div class="w-6 h-6 rounded-full border-2 border-[#FA243C] border-t-transparent animate-spin mb-1.5"></div>
+                <div class="aspect-square rounded-xl sm:rounded-2xl bg-white/[0.04] border border-white/10 flex flex-col items-center justify-center p-1.5 text-center">
+                  <div class="w-5 h-5 rounded-full border-2 border-[#FA243C] border-t-transparent animate-spin mb-1"></div>
                   <span class="text-[9px] font-semibold text-neutral-400">Syncing...</span>
                 </div>
               `).join('')}
@@ -2901,25 +2996,25 @@
           </section>
 
           <section class="space-y-3">
-            <div class="flex items-end justify-between">
+            <div class="flex items-end justify-between gap-2">
               <div>
                 <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#FA243C]">MOST LISTENED SOUNDTRACKS</div>
-                <h2 class="text-xl sm:text-2xl font-black text-white mt-0.5">Top 10 Albums</h2>
+                <h2 class="text-lg sm:text-2xl font-black text-white mt-0.5">Top 10 Albums</h2>
               </div>
-              <button onclick="openLibraryView()" class="text-xs font-bold text-[#FA243C] hover:underline">All ${totalAlbums} Albums →</button>
+              <button onclick="openLibraryView()" class="text-xs font-bold text-[#FA243C] hover:underline shrink-0">All ${totalAlbums} →</button>
             </div>
-            <div id="home-top10-albums-scroll" onscroll="homeTop10AlbumsScrollLeft = this.scrollLeft" class="flex items-stretch gap-3.5 overflow-x-auto pb-2">
+            <div id="home-top10-albums-scroll" onscroll="homeTop10AlbumsScrollLeft = this.scrollLeft" class="flex items-stretch gap-3 sm:gap-3.5 overflow-x-auto pb-2">
               ${top10Albums.map((alb, idx) => {
                 const cov = getAlbumDisplayCover(alb);
                 return `
-                  <div onclick="switchView('album', '${alb.id}')" class="w-44 sm:w-48 shrink-0 luxury-card rounded-3xl p-3 flex flex-col justify-between gap-3 cursor-pointer group transition">
-                    <div class="aspect-square rounded-2xl overflow-hidden bg-neutral-900 shadow">
+                  <div onclick="switchView('album', '${alb.id}')" class="w-36 sm:w-48 shrink-0 luxury-card rounded-2xl sm:rounded-3xl p-2.5 sm:p-3 flex flex-col justify-between gap-2.5 cursor-pointer group transition">
+                    <div class="aspect-square rounded-xl sm:rounded-2xl overflow-hidden bg-neutral-900 shadow">
                       <img src="${cov}" onerror="handleCoverImageError(this, '${alb.id}')" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
                     </div>
-                    <div class="space-y-1">
+                    <div class="space-y-0.5 min-w-0">
                       <div class="flex items-baseline justify-between">
-                        <span class="text-xl font-black text-white">#${idx + 1}</span>
-                        <span class="text-[11px] text-neutral-400">${alb.tracks?.length || 0} songs</span>
+                        <span class="text-lg sm:text-xl font-black text-white">#${idx + 1}</span>
+                        <span class="text-[10px] sm:text-[11px] text-neutral-400">${alb.tracks?.length || 0} songs</span>
                       </div>
                       <div class="text-xs font-bold text-white truncate group-hover:text-[#FA243C]">${escapeHtml(alb.title)}</div>
                       <div class="text-[11px] text-neutral-400 truncate">${escapeHtml(alb.artist)}</div>
@@ -2931,12 +3026,12 @@
           </section>
 
           <section class="space-y-3">
-            <div class="flex items-end justify-between">
+            <div class="flex items-end justify-between gap-2">
               <div>
                 <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#FA243C]">ON HEAVY ROTATION</div>
-                <h2 class="text-xl sm:text-2xl font-black text-white mt-0.5">Top 10 Songs</h2>
+                <h2 class="text-lg sm:text-2xl font-black text-white mt-0.5">Top 10 Songs</h2>
               </div>
-              <button onclick="playTrackFromList(homeTop10SongsCache, 0)" class="text-xs font-bold text-[#FA243C] hover:underline">Play All →</button>
+              <button onclick="playTrackFromList(homeTop10SongsCache, 0)" class="text-xs font-bold text-[#FA243C] hover:underline shrink-0">Play All →</button>
             </div>
             <div class="space-y-2">
               ${top10Songs.map((tr, idx) => {
@@ -2944,12 +3039,12 @@
                 const isPlayingThis = Boolean(cur && cur.id === tr.id);
                 return `
                   <div onclick="playTrackFromList(homeTop10SongsCache, ${idx})"
-                    class="luxury-card rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-3 cursor-pointer transition group ${isPlayingThis ? 'border-[#FA243C]/50 bg-[#FA243C]/10' : ''}">
-                    <div class="flex items-center gap-3 min-w-0 flex-1">
-                      <div class="w-6 text-center text-xs font-bold text-neutral-400 shrink-0">
+                    class="luxury-card rounded-2xl px-3 sm:px-3.5 py-2.5 flex items-center justify-between gap-2.5 sm:gap-3 cursor-pointer transition group ${isPlayingThis ? 'border-[#FA243C]/50 bg-[#FA243C]/10' : ''}">
+                    <div class="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
+                      <div class="w-5 sm:w-6 text-center text-xs font-bold text-neutral-400 shrink-0">
                         ${isPlayingThis ? renderEqualizerBarsHtml(state.isPlaying) : idx + 1}
                       </div>
-                      <img src="${tr.cover}" onerror="handleCoverImageError(this, '${tr.albumId}')" class="w-11 h-11 rounded-xl object-cover shrink-0" />
+                      <img src="${tr.cover}" onerror="handleCoverImageError(this, '${tr.albumId}')" class="w-10 h-10 sm:w-11 sm:h-11 rounded-xl object-cover shrink-0" />
                       <div class="min-w-0 flex-1">
                         <div class="text-xs sm:text-sm font-bold truncate ${isPlayingThis ? 'text-[#FA243C]' : 'text-white group-hover:text-[#FA243C]'}">${escapeHtml(tr.title)}</div>
                         <div class="text-[11px] text-neutral-400 truncate">
@@ -2957,7 +3052,7 @@
                         </div>
                       </div>
                     </div>
-                    <span class="text-xs text-neutral-400 tabular-nums shrink-0">${tr.durationFormatted || formatTime(tr.duration)}</span>
+                    <span class="text-[11px] sm:text-xs text-neutral-400 tabular-nums shrink-0">${tr.durationFormatted || formatTime(tr.duration)}</span>
                   </div>
                 `;
               }).join('')}
@@ -2965,16 +3060,16 @@
           </section>
 
           ${continueTrack ? `
-            <section class="luxury-card rounded-3xl p-4 flex items-center justify-between gap-3">
-              <div onclick="switchView('now-playing')" class="flex items-center gap-3.5 min-w-0 flex-1 cursor-pointer">
-                <img src="${continueTrack.cover}" onerror="handleCoverImageError(this, '${continueTrack.albumId}')" class="w-14 h-14 rounded-2xl object-cover shrink-0 shadow" />
-                <div class="min-w-0">
-                  <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#FA243C]">CONTINUE LISTENING</div>
-                  <div class="text-sm sm:text-base font-extrabold text-white truncate">${escapeHtml(continueTrack.title)}</div>
-                  <div class="text-xs text-neutral-400 truncate">${escapeHtml(continueTrack.artist)}</div>
+            <section class="luxury-card rounded-3xl p-3.5 sm:p-4 flex items-center justify-between gap-2.5 sm:gap-3">
+              <div onclick="switchView('now-playing')" class="flex items-center gap-3 min-w-0 flex-1 cursor-pointer">
+                <img src="${continueTrack.cover}" onerror="handleCoverImageError(this, '${continueTrack.albumId}')" class="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl object-cover shrink-0 shadow" />
+                <div class="min-w-0 flex-1">
+                  <div class="text-[9px] sm:text-[10px] font-extrabold uppercase tracking-widest text-[#FA243C]">CONTINUE LISTENING</div>
+                  <div class="text-xs sm:text-base font-extrabold text-white truncate">${escapeHtml(continueTrack.title)}</div>
+                  <div class="text-[11px] sm:text-xs text-neutral-400 truncate">${escapeHtml(continueTrack.artist)}</div>
                 </div>
               </div>
-              <button onclick="continueTrackAction()" class="px-5 py-2.5 rounded-full bg-white text-black hover:bg-neutral-200 text-xs font-extrabold shrink-0 shadow transition">
+              <button onclick="continueTrackAction()" class="px-4 sm:px-5 py-2 sm:py-2.5 rounded-full bg-white text-black hover:bg-neutral-200 text-xs font-extrabold shrink-0 shadow transition">
                 ${state.isPlaying && getCurrentTrack()?.id === continueTrack.id ? '❚❚ Pause' : '▶ Play'}
               </button>
             </section>
@@ -3028,30 +3123,30 @@
 
       container.className = 'flex-1 min-h-0 flex flex-col justify-between';
       container.innerHTML = `
-        <div class="now-playing-stage w-full max-w-md mx-auto text-center px-3 py-2 sm:py-3 select-none">
+        <div class="now-playing-stage w-full max-w-md mx-auto text-center px-2 sm:px-3 py-1.5 sm:py-3 select-none">
           <!-- Responsive Artwork -->
           <div class="now-playing-art-box rounded-2xl sm:rounded-3xl overflow-hidden bg-neutral-900 shadow-[0_18px_45px_rgba(0,0,0,0.85)] border border-white/10 shrink-0 mx-auto">
             <img src="${track.cover}" onerror="handleCoverImageError(this, '${track.albumId}')" class="w-full h-full object-cover" />
           </div>
 
           <!-- Lossless Telemetry Pill -->
-          <div class="px-3.5 py-1 rounded-full bg-white/[0.06] border border-white/10 text-[9px] sm:text-[10px] font-extrabold tracking-[0.12em] text-neutral-300 shrink-0 max-w-full truncate">
+          <div class="px-3 py-1 rounded-full bg-white/[0.06] border border-white/10 text-[9px] sm:text-[10px] font-extrabold tracking-[0.1em] text-neutral-300 shrink-0 max-w-full truncate">
             ${escapeHtml(telemetry)}
           </div>
 
           <!-- Track Title, Composer, Album & Singers -->
           <div class="w-full max-w-full space-y-1 px-1 shrink-0">
-            <h1 class="text-lg sm:text-2xl font-black text-white truncate leading-tight">${escapeHtml(track.title)}</h1>
+            <h1 class="text-base sm:text-2xl font-black text-white truncate leading-tight">${escapeHtml(track.title)}</h1>
             <div class="w-full max-w-full flex items-center justify-center gap-1.5 text-xs sm:text-sm font-bold text-[#FA243C] overflow-hidden">
               <button onclick="switchView('artist', '${track.artistId || 'ar-rahman'}')" class="hover:underline shrink-0">${escapeHtml(track.artist)}</button>
               <span class="text-neutral-500 shrink-0">•</span>
-              <button onclick="switchView('album', '${track.albumId || ''}')" class="hover:underline truncate min-w-0 max-w-[190px] sm:max-w-[250px]">${escapeHtml(cleanAlb)}</button>
+              <button onclick="switchView('album', '${track.albumId || ''}')" class="hover:underline truncate min-w-0 max-w-[160px] sm:max-w-[250px]">${escapeHtml(cleanAlb)}</button>
             </div>
             ${track.singers ? `<div class="text-[11px] text-neutral-400 truncate px-2">Singers: <span class="text-neutral-200">${escapeHtml(track.singers)}</span></div>` : ''}
           </div>
 
           <!-- Scrubber Bar -->
-          <div class="w-full space-y-1.5 px-1 shrink-0">
+          <div class="w-full space-y-1 px-1 shrink-0">
             <input type="range" min="0" max="100" step="0.1" value="${pct}" style="--range-pct: ${pct}%"
               oninput="handleSeekInput(this.value)" onchange="handleSeekCommit(this.value)"
               class="apple-slider np-progress-slider w-full h-1.5" />
@@ -3062,7 +3157,7 @@
           </div>
 
           <!-- Primary Transport Controls -->
-          <div class="w-full flex items-center justify-between px-3 sm:px-5 shrink-0">
+          <div class="w-full flex items-center justify-between px-2 sm:px-5 shrink-0">
             <button onclick="toggleShuffle()" class="np-shuffle-btn p-2 transition ${state.isShuffle ? 'text-[#FA243C]' : 'text-neutral-400 hover:text-white'}">
               <svg class="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/>
@@ -3071,7 +3166,7 @@
             <button onclick="prevTrack()" class="p-2 text-white hover:scale-105 active:scale-90 transition">
               <svg class="w-6 h-6 sm:w-7 sm:h-7" fill="currentColor" viewBox="0 0 24 24"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/></svg>
             </button>
-            <button onclick="togglePlayPause()" class="rounded-full bg-white text-black hover:scale-105 active:scale-95 flex items-center justify-center shadow-xl transition" style="width: 56px; height: 56px;">
+            <button onclick="togglePlayPause()" class="rounded-full bg-white text-black hover:scale-105 active:scale-95 flex items-center justify-center shadow-xl transition" style="width: 52px; height: 52px;">
               ${state.isPlaying
                 ? '<svg class="w-6 h-6" fill="currentColor" viewBox="0 0 24 24"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>'
                 : '<svg class="w-6 h-6 ml-0.5" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>'}
@@ -3088,11 +3183,11 @@
           </div>
 
           <!-- Action Buttons: Add to Playlist & Share Song with generous spacing -->
-          <div class="w-full flex items-center justify-center gap-3 shrink-0 pt-1 pb-2">
-            <button onclick="openAddToPlaylistModal('${track.id}')" class="px-5 py-2.5 rounded-full bg-white/10 hover:bg-white/15 active:scale-95 text-xs font-bold text-white transition">
+          <div class="w-full flex items-center justify-center gap-2.5 sm:gap-3 shrink-0 pt-0.5 pb-1.5">
+            <button onclick="openAddToPlaylistModal('${track.id}')" class="px-4 sm:px-5 py-2 sm:py-2.5 rounded-full bg-white/10 hover:bg-white/15 active:scale-95 text-[11px] sm:text-xs font-bold text-white transition">
               + Add to Playlist
             </button>
-            <button onclick="shareSong('${track.id}')" class="px-5 py-2.5 rounded-full bg-white/10 hover:bg-white/15 active:scale-95 text-xs font-bold text-white transition">
+            <button onclick="shareSong('${track.id}')" class="px-4 sm:px-5 py-2 sm:py-2.5 rounded-full bg-white/10 hover:bg-white/15 active:scale-95 text-[11px] sm:text-xs font-bold text-white transition">
               Share Song
             </button>
           </div>
@@ -3124,11 +3219,11 @@
               <h1 class="text-2xl sm:text-4xl font-black text-white mt-0.5">Library</h1>
               <p class="text-xs text-neutral-400 mt-0.5">${state.albums.length} Albums • ${state.playlists.length} Playlists</p>
             </div>
-            <div class="flex items-center gap-2">
-              <button onclick="openAddSharedPlaylistModal()" class="px-3.5 py-2 rounded-full bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 text-xs font-bold text-emerald-300 transition">
+            <div class="flex flex-wrap items-center gap-2">
+              <button onclick="openAddSharedPlaylistModal()" class="px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-full bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 text-[11px] sm:text-xs font-bold text-emerald-300 transition">
                 + Add Shared Playlist
               </button>
-              <button onclick="openCreatePlaylistModal()" class="px-4 py-2 rounded-full bg-[#FA243C] hover:bg-[#E01E34] text-xs font-extrabold text-white shadow transition">
+              <button onclick="openCreatePlaylistModal()" class="px-3.5 py-1.5 sm:px-4 sm:py-2 rounded-full bg-[#FA243C] hover:bg-[#E01E34] text-[11px] sm:text-xs font-extrabold text-white shadow transition">
                 + New Playlist
               </button>
             </div>
@@ -3143,14 +3238,14 @@
                 value="${escapeHtml(state.albumFilterQuery)}"
                 oninput="handleLibraryFilterInput(this.value)"
                 placeholder="Search albums, songs, or singers..."
-                class="w-full bg-white/[0.07] border border-white/10 focus:border-[#FA243C] rounded-2xl pl-10 pr-4 py-3 text-xs sm:text-sm text-white placeholder-neutral-400 outline-none transition" />
+                class="w-full bg-white/[0.07] border border-white/10 focus:border-[#FA243C] rounded-2xl pl-10 pr-4 py-2.5 sm:py-3 text-xs sm:text-sm text-white placeholder-neutral-400 outline-none transition" />
             </div>
 
             <!-- Composers Filter Dropdown (First) -->
             <div class="relative">
               <button type="button" onclick="toggleLibraryComposerDropdown(event)"
-                class="desktop-filter-btn w-full px-4 py-3 rounded-2xl border transition flex items-center justify-between gap-2 text-xs sm:text-sm font-bold ${selectedComposerObj ? 'bg-[#FA243C]/15 border-[#FA243C]/45 text-white' : 'bg-white/[0.06] border-white/10 text-neutral-200 hover:bg-white/[0.1]'}">
-                <div class="flex items-center gap-2.5 min-w-0">
+                class="desktop-filter-btn w-full px-3.5 py-2.5 sm:px-4 sm:py-3 rounded-2xl border transition flex items-center justify-between gap-2 text-xs sm:text-sm font-bold ${selectedComposerObj ? 'bg-[#FA243C]/15 border-[#FA243C]/45 text-white' : 'bg-white/[0.06] border-white/10 text-neutral-200 hover:bg-white/[0.1]'}">
+                <div class="flex items-center gap-2 min-w-0">
                   <svg class="w-4 h-4 text-[#FA243C] shrink-0" fill="currentColor" viewBox="0 0 24 24">
                     <path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/>
                   </svg>
@@ -3184,8 +3279,8 @@
             <!-- Singers Filter Dropdown (Second) -->
             <div class="relative">
               <button type="button" onclick="toggleLibrarySingerDropdown(event)"
-                class="desktop-filter-btn w-full px-4 py-3 rounded-2xl border transition flex items-center justify-between gap-2 text-xs sm:text-sm font-bold ${selectedSingerObj ? 'bg-[#FA243C]/15 border-[#FA243C]/45 text-white' : 'bg-white/[0.06] border-white/10 text-neutral-200 hover:bg-white/[0.1]'}">
-                <div class="flex items-center gap-2.5 min-w-0">
+                class="desktop-filter-btn w-full px-3.5 py-2.5 sm:px-4 sm:py-3 rounded-2xl border transition flex items-center justify-between gap-2 text-xs sm:text-sm font-bold ${selectedSingerObj ? 'bg-[#FA243C]/15 border-[#FA243C]/45 text-white' : 'bg-white/[0.06] border-white/10 text-neutral-200 hover:bg-white/[0.1]'}">
+                <div class="flex items-center gap-2 min-w-0">
                   <svg class="w-4 h-4 text-[#FA243C] shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M12 1a3 3 0 00-3 3v8a3 3 0 006 0V4a3 3 0 00-3-3z"/><path stroke-linecap="round" stroke-linejoin="round" d="M19 10v2a7 7 0 01-14 0v-2M12 19v4M8 23h8"/>
                   </svg>
@@ -3355,25 +3450,25 @@
                 const cur = getCurrentTrack();
                 const isPlayingThis = Boolean(cur && cur.id === tr.id);
                 return `
-                  <div onclick="playTrackFromList(lastLibraryFilteredSongs, ${i})" class="flex items-center justify-between gap-3 px-4 py-2.5 hover:bg-white/[0.06] cursor-pointer transition group ${isPlayingThis ? 'bg-[#FA243C]/12' : ''}">
-                    <div class="flex items-center gap-3 min-w-0 flex-1">
+                  <div onclick="playTrackFromList(lastLibraryFilteredSongs, ${i})" class="flex items-center justify-between gap-2.5 sm:gap-3 px-3 sm:px-4 py-2.5 hover:bg-white/[0.06] cursor-pointer transition group ${isPlayingThis ? 'bg-[#FA243C]/12' : ''}">
+                    <div class="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
                       <img src="${tr.cover}" onerror="handleCoverImageError(this, '${tr.albumId}')" class="w-10 h-10 rounded-lg object-cover shrink-0" />
                       <div class="min-w-0 flex-1">
                         <div class="flex items-center gap-2">
                           ${isPlayingThis ? renderEqualizerBarsHtml(state.isPlaying) : ''}
-                          <span class="text-sm font-semibold truncate ${isPlayingThis ? 'text-[#FA243C]' : 'text-white group-hover:text-[#FA243C]'}">${escapeHtml(tr.title)}</span>
+                          <span class="text-xs sm:text-sm font-semibold truncate ${isPlayingThis ? 'text-[#FA243C]' : 'text-white group-hover:text-[#FA243C]'}">${escapeHtml(tr.title)}</span>
                         </div>
-                        <div class="text-xs text-neutral-400 truncate">
+                        <div class="text-[11px] sm:text-xs text-neutral-400 truncate">
                           ${tr.singers ? `<span class="text-neutral-200 font-medium">${escapeHtml(tr.singers)}</span> • ` : ''}${escapeHtml(tr.artist)} • ${escapeHtml(cleanDisplayAlbumName(tr.albumTitle))}
                         </div>
                       </div>
                     </div>
-                    <div class="flex items-center gap-2 shrink-0">
+                    <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
                       <button onclick="event.stopPropagation(); openAddToPlaylistModal('${tr.id}')" title="Add to Playlist"
                         class="p-1.5 rounded-lg text-neutral-400 hover:text-white hover:bg-white/10 transition">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" d="M12 5v14M5 12h14"/></svg>
                       </button>
-                      <span class="text-xs text-neutral-500 tabular-nums">${tr.durationFormatted || formatTime(tr.duration)}</span>
+                      <span class="text-[11px] sm:text-xs text-neutral-500 tabular-nums">${tr.durationFormatted || formatTime(tr.duration)}</span>
                     </div>
                   </div>
                 `;
@@ -3445,18 +3540,18 @@
 
       container.innerHTML = `
         <div class="max-w-6xl mx-auto space-y-6 pb-6">
-          <div class="flex flex-col sm:flex-row items-center sm:items-end gap-5">
-            <img src="${artist.cover}" onerror="this.src='${FALLBACK_COVER_ART}'" class="w-36 h-36 sm:w-44 sm:h-44 rounded-full object-cover object-top shadow-2xl border border-white/10 shrink-0" />
+          <div class="flex flex-col sm:flex-row items-center sm:items-end gap-4 sm:gap-5">
+            <img src="${artist.cover}" onerror="this.src='${FALLBACK_COVER_ART}'" class="w-32 h-32 sm:w-44 sm:h-44 rounded-full object-cover object-top shadow-2xl border border-white/10 shrink-0" />
             <div class="text-center sm:text-left space-y-2 flex-1 min-w-0">
               <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#FA243C]">COMPOSER &amp; ARTIST</div>
               <h1 class="text-2xl sm:text-4xl font-black text-white truncate">${escapeHtml(artist.name)}</h1>
               <p class="text-xs text-neutral-300">${escapeHtml(artist.tagline)}</p>
               <div class="text-xs text-neutral-400">${artistAlbums.length} Albums • ${artistTracks.length} Lossless Tracks</div>
               <div class="flex flex-wrap items-center justify-center sm:justify-start gap-2.5 pt-2">
-                <button onclick="playTrackFromList(lastLibraryFilteredSongs, 0)" class="px-6 py-2.5 rounded-full bg-[#FA243C] hover:bg-[#E01E34] text-white text-xs sm:text-sm font-extrabold flex items-center gap-2 shadow-lg shadow-[#FA243C]/25 transition">
+                <button onclick="playTrackFromList(lastLibraryFilteredSongs, 0)" class="px-5 sm:px-6 py-2.5 rounded-full bg-[#FA243C] hover:bg-[#E01E34] text-white text-xs sm:text-sm font-extrabold flex items-center gap-2 shadow-lg shadow-[#FA243C]/25 transition">
                   ${isArtistPlaying ? `${renderEqualizerBarsHtml(true, true)}<span>Playing</span>` : '<span>▶ Play All</span>'}
                 </button>
-                <button onclick="playRadioStation('${artist.id}')" class="px-5 py-2.5 rounded-full bg-white/10 hover:bg-white/15 text-xs sm:text-sm font-bold text-white transition">
+                <button onclick="playRadioStation('${artist.id}')" class="px-4 sm:px-5 py-2.5 rounded-full bg-white/10 hover:bg-white/15 text-xs sm:text-sm font-bold text-white transition">
                   Artist Radio
                 </button>
               </div>
@@ -3490,25 +3585,25 @@
                 ${artistTracks.slice(0, 150).map((tr, i) => {
                   const isPlayingThis = Boolean(cur && cur.id === tr.id);
                   return `
-                    <div onclick="playTrackFromList(lastLibraryFilteredSongs, ${i})" class="flex items-center justify-between gap-3 px-4 py-2.5 hover:bg-white/[0.06] cursor-pointer transition group ${isPlayingThis ? 'bg-[#FA243C]/12' : ''}">
-                      <div class="flex items-center gap-3 min-w-0 flex-1">
+                    <div onclick="playTrackFromList(lastLibraryFilteredSongs, ${i})" class="flex items-center justify-between gap-2.5 sm:gap-3 px-3 sm:px-4 py-2.5 hover:bg-white/[0.06] cursor-pointer transition group ${isPlayingThis ? 'bg-[#FA243C]/12' : ''}">
+                      <div class="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
                         <img src="${tr.cover}" onerror="handleCoverImageError(this, '${tr.albumId}')" class="w-10 h-10 rounded-lg object-cover shrink-0" />
                         <div class="min-w-0 flex-1">
                           <div class="flex items-center gap-2">
                             ${isPlayingThis ? renderEqualizerBarsHtml(state.isPlaying) : ''}
-                            <span class="text-sm font-semibold truncate ${isPlayingThis ? 'text-[#FA243C]' : 'text-white group-hover:text-[#FA243C]'}">${escapeHtml(tr.title)}</span>
+                            <span class="text-xs sm:text-sm font-semibold truncate ${isPlayingThis ? 'text-[#FA243C]' : 'text-white group-hover:text-[#FA243C]'}">${escapeHtml(tr.title)}</span>
                           </div>
-                          <div class="text-xs text-neutral-400 truncate">
+                          <div class="text-[11px] sm:text-xs text-neutral-400 truncate">
                             ${tr.singers ? `<span class="text-neutral-200 font-medium">${escapeHtml(tr.singers)}</span> • ` : ''}${escapeHtml(cleanDisplayAlbumName(tr.albumTitle))}
                           </div>
                         </div>
                       </div>
-                      <div class="flex items-center gap-2 shrink-0">
+                      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
                         <button onclick="event.stopPropagation(); openAddToPlaylistModal('${tr.id}')" title="Add to Playlist"
                           class="p-1.5 rounded-lg text-neutral-400 hover:text-white hover:bg-white/10 transition">
                           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" d="M12 5v14M5 12h14"/></svg>
                         </button>
-                        <span class="text-xs text-neutral-500 tabular-nums">${tr.durationFormatted || formatTime(tr.duration)}</span>
+                        <span class="text-[11px] sm:text-xs text-neutral-500 tabular-nums">${tr.durationFormatted || formatTime(tr.duration)}</span>
                       </div>
                     </div>
                   `;
@@ -3532,9 +3627,9 @@
 
       container.innerHTML = `
         <div class="max-w-4xl mx-auto space-y-6">
-          <div class="flex flex-col sm:flex-row items-center sm:items-end gap-5 sm:gap-7">
+          <div class="flex flex-col sm:flex-row items-center sm:items-end gap-4 sm:gap-7">
             <div onclick="openEditAlbumModal('${alb.id}')" title="Click to change album cover"
-              class="relative w-48 h-48 sm:w-56 sm:h-56 rounded-3xl overflow-hidden bg-neutral-900 shadow-2xl border border-white/10 shrink-0 cursor-pointer group">
+              class="relative w-44 h-44 sm:w-56 sm:h-56 rounded-3xl overflow-hidden bg-neutral-900 shadow-2xl border border-white/10 shrink-0 cursor-pointer group">
               <img src="${cov}" onerror="handleCoverImageError(this, '${alb.id}')" class="w-full h-full object-cover group-hover:opacity-80 transition" />
               <div class="absolute inset-x-0 bottom-0 py-2 px-3 bg-gradient-to-t from-black/85 via-black/50 to-transparent opacity-0 group-hover:opacity-100 transition flex items-center justify-center gap-1.5 text-[11px] font-bold text-white">
                 <svg class="w-3.5 h-3.5 text-[#FA243C]" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
@@ -3549,20 +3644,20 @@
               <button onclick="switchView('artist', '${alb.artistId}')" class="text-sm font-bold text-[#FA243C] hover:underline">${escapeHtml(alb.artist)}</button>
               <div class="text-xs text-neutral-400">${alb.year || '2026'} • ${alb.tracks?.length || 0} Lossless Tracks</div>
 
-              <div class="flex flex-wrap items-center justify-center sm:justify-start gap-2.5 pt-2">
-                <button onclick="playAlbum('${alb.id}')" class="px-6 py-2.5 rounded-full bg-[#FA243C] hover:bg-[#E01E34] text-white text-xs sm:text-sm font-extrabold flex items-center gap-2 shadow-lg shadow-[#FA243C]/25 transition">
+              <div class="flex flex-wrap items-center justify-center sm:justify-start gap-2 sm:gap-2.5 pt-2">
+                <button onclick="playAlbum('${alb.id}')" class="px-5 sm:px-6 py-2.5 rounded-full bg-[#FA243C] hover:bg-[#E01E34] text-white text-xs sm:text-sm font-extrabold flex items-center gap-2 shadow-lg shadow-[#FA243C]/25 transition">
                   ${isAlbumPlaying ? `${renderEqualizerBarsHtml(true, true)}<span>Playing</span>` : '<span>▶ Play Album</span>'}
                 </button>
-                <button onclick="shuffleAlbum('${alb.id}')" class="px-5 py-2.5 rounded-full bg-white/10 hover:bg-white/15 text-xs sm:text-sm font-bold text-white transition">
+                <button onclick="shuffleAlbum('${alb.id}')" class="px-4 sm:px-5 py-2.5 rounded-full bg-white/10 hover:bg-white/15 text-xs sm:text-sm font-bold text-white transition">
                   Shuffle
                 </button>
-                <button onclick="openEditAlbumModal('${alb.id}')" class="px-5 py-2.5 rounded-full bg-white/10 hover:bg-white/15 text-xs sm:text-sm font-bold text-white flex items-center gap-1.5 transition">
+                <button onclick="openEditAlbumModal('${alb.id}')" class="px-4 sm:px-5 py-2.5 rounded-full bg-white/10 hover:bg-white/15 text-xs sm:text-sm font-bold text-white flex items-center gap-1.5 transition">
                   <svg class="w-3.5 h-3.5 text-[#FA243C]" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/>
                   </svg>
                   <span>Edit Album</span>
                 </button>
-                <button onclick="shareAlbum('${alb.id}')" class="px-5 py-2.5 rounded-full bg-white/10 hover:bg-white/15 text-xs sm:text-sm font-bold text-white transition">
+                <button onclick="shareAlbum('${alb.id}')" class="px-4 sm:px-5 py-2.5 rounded-full bg-white/10 hover:bg-white/15 text-xs sm:text-sm font-bold text-white transition">
                   Share
                 </button>
               </div>
@@ -3573,22 +3668,22 @@
             ${(alb.tracks || []).map((tr, i) => {
               const isPlayingThis = Boolean(cur && cur.id === tr.id);
               return `
-                <div onclick="playAlbum('${alb.id}', ${i})" class="flex items-center justify-between gap-3 px-4 py-3 hover:bg-white/[0.06] cursor-pointer transition group ${isPlayingThis ? 'bg-[#FA243C]/12' : ''}">
-                  <div class="flex items-center gap-3.5 min-w-0 flex-1">
-                    <div class="w-6 text-center text-xs font-bold text-neutral-400 shrink-0">
+                <div onclick="playAlbum('${alb.id}', ${i})" class="flex items-center justify-between gap-2.5 sm:gap-3 px-3 sm:px-4 py-3 hover:bg-white/[0.06] cursor-pointer transition group ${isPlayingThis ? 'bg-[#FA243C]/12' : ''}">
+                  <div class="flex items-center gap-3 min-w-0 flex-1">
+                    <div class="w-5 sm:w-6 text-center text-xs font-bold text-neutral-400 shrink-0">
                       ${isPlayingThis ? renderEqualizerBarsHtml(state.isPlaying) : i + 1}
                     </div>
                     <div class="min-w-0 flex-1">
-                      <div class="text-sm font-bold truncate ${isPlayingThis ? 'text-[#FA243C]' : 'text-white group-hover:text-[#FA243C]'}">${escapeHtml(tr.title)}</div>
-                      <div class="text-xs text-neutral-400 truncate">${escapeHtml(tr.singers || tr.artist)}</div>
+                      <div class="text-xs sm:text-sm font-bold truncate ${isPlayingThis ? 'text-[#FA243C]' : 'text-white group-hover:text-[#FA243C]'}">${escapeHtml(tr.title)}</div>
+                      <div class="text-[11px] sm:text-xs text-neutral-400 truncate">${escapeHtml(tr.singers || tr.artist)}</div>
                     </div>
                   </div>
-                  <div class="flex items-center gap-2 shrink-0">
+                  <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
                     <button onclick="event.stopPropagation(); openAddToPlaylistModal('${tr.id}')" title="Add to Playlist"
                       class="p-1.5 rounded-lg text-neutral-400 hover:text-white hover:bg-white/10 transition">
                       <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" d="M12 5v14M5 12h14"/></svg>
                     </button>
-                    <span class="text-xs text-neutral-400 tabular-nums">${tr.durationFormatted || formatTime(tr.duration)}</span>
+                    <span class="text-[11px] sm:text-xs text-neutral-400 tabular-nums">${tr.durationFormatted || formatTime(tr.duration)}</span>
                   </div>
                 </div>
               `;
@@ -3611,14 +3706,14 @@
 
       container.innerHTML = `
         <div class="max-w-4xl mx-auto space-y-6">
-          <div class="flex flex-col sm:flex-row items-center sm:items-end gap-5">
-            <img src="${cover}" onerror="this.src='${FALLBACK_COVER_ART}'" class="w-44 h-44 rounded-3xl object-cover shadow-2xl border border-white/10 shrink-0" />
+          <div class="flex flex-col sm:flex-row items-center sm:items-end gap-4 sm:gap-5">
+            <img src="${cover}" onerror="this.src='${FALLBACK_COVER_ART}'" class="w-40 h-40 sm:w-44 sm:h-44 rounded-3xl object-cover shadow-2xl border border-white/10 shrink-0" />
             <div class="text-center sm:text-left space-y-2 flex-1 min-w-0">
               <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#FA243C]">CUSTOM PLAYLIST</div>
               <h1 class="text-2xl sm:text-4xl font-black text-white truncate">${escapeHtml(pl.name)}</h1>
               <div class="text-xs text-neutral-400">${tracks.length} songs</div>
               <div class="flex flex-wrap items-center justify-center sm:justify-start gap-2 pt-2">
-                <button onclick="playPlaylist('${pl.id}')" class="px-6 py-2.5 rounded-full bg-[#FA243C] hover:bg-[#E01E34] text-white text-xs font-extrabold flex items-center gap-2 shadow transition">
+                <button onclick="playPlaylist('${pl.id}')" class="px-5 sm:px-6 py-2.5 rounded-full bg-[#FA243C] hover:bg-[#E01E34] text-white text-xs font-extrabold flex items-center gap-2 shadow transition">
                   ${isPlPlaying ? `${renderEqualizerBarsHtml(true, true)}<span>Playing</span>` : '<span>▶ Play</span>'}
                 </button>
                 <button onclick="sharePlaylist('${pl.id}')" class="px-4 py-2.5 rounded-full bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-xs font-bold text-emerald-300 transition">
@@ -3639,18 +3734,18 @@
               ? tracks.map((tr, i) => {
                   const isPlayingThis = Boolean(cur && cur.id === tr.id);
                   return `
-                    <div onclick="playPlaylist('${pl.id}', ${i})" class="flex items-center justify-between gap-3 px-4 py-3 hover:bg-white/[0.06] cursor-pointer transition group ${isPlayingThis ? 'bg-[#FA243C]/12' : ''}">
-                      <div class="flex items-center gap-3 min-w-0 flex-1">
-                        <div class="w-6 text-center text-xs text-neutral-400 shrink-0">
+                    <div onclick="playPlaylist('${pl.id}', ${i})" class="flex items-center justify-between gap-2.5 sm:gap-3 px-3 sm:px-4 py-3 hover:bg-white/[0.06] cursor-pointer transition group ${isPlayingThis ? 'bg-[#FA243C]/12' : ''}">
+                      <div class="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
+                        <div class="w-5 sm:w-6 text-center text-xs text-neutral-400 shrink-0">
                           ${isPlayingThis ? renderEqualizerBarsHtml(state.isPlaying) : i + 1}
                         </div>
                         <img src="${tr.cover}" onerror="handleCoverImageError(this, '${tr.albumId}')" class="w-10 h-10 rounded-lg object-cover shrink-0" />
                         <div class="min-w-0 flex-1">
-                          <div class="text-sm font-bold truncate ${isPlayingThis ? 'text-[#FA243C]' : 'text-white'}">${escapeHtml(tr.title)}</div>
-                          <div class="text-xs text-neutral-400 truncate">${escapeHtml(tr.singers || tr.artist)} • ${escapeHtml(tr.albumTitle)}</div>
+                          <div class="text-xs sm:text-sm font-bold truncate ${isPlayingThis ? 'text-[#FA243C]' : 'text-white'}">${escapeHtml(tr.title)}</div>
+                          <div class="text-[11px] sm:text-xs text-neutral-400 truncate">${escapeHtml(tr.singers || tr.artist)} • ${escapeHtml(tr.albumTitle)}</div>
                         </div>
                       </div>
-                      <button onclick="event.stopPropagation(); removeTrackFromPlaylist('${pl.id}', ${i})" class="px-2.5 py-1 rounded-lg text-xs text-neutral-400 hover:text-red-400 hover:bg-white/10">Remove</button>
+                      <button onclick="event.stopPropagation(); removeTrackFromPlaylist('${pl.id}', ${i})" class="px-2.5 py-1 rounded-lg text-xs text-neutral-400 hover:text-red-400 hover:bg-white/10 shrink-0">Remove</button>
                     </div>
                   `;
                 }).join('')
@@ -3660,25 +3755,68 @@
       `;
     }
 
+    function renderAllSongsView(container) {
+      const allSongs = [];
+      state.albums.forEach(alb => (alb.tracks || []).forEach(tr => allSongs.push(tr)));
+      lastLibraryFilteredSongs = allSongs;
+      const cur = getCurrentTrack();
+
+      container.innerHTML = `
+        <div class="max-w-5xl mx-auto space-y-5 pb-6">
+          <div class="flex items-end justify-between gap-3">
+            <div>
+              <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#FA243C]">COMPLETE CATALOG</div>
+              <h1 class="text-2xl sm:text-4xl font-black text-white mt-0.5">All Songs (${allSongs.length})</h1>
+            </div>
+            <button onclick="playTrackFromList(lastLibraryFilteredSongs, 0)" class="px-5 py-2.5 rounded-full bg-[#FA243C] hover:bg-[#E01E34] text-xs font-extrabold text-white shadow shrink-0">
+              ▶ Play All
+            </button>
+          </div>
+          <div class="rounded-2xl bg-white/[0.03] border border-white/[0.07] divide-y divide-white/[0.06] overflow-hidden">
+            ${allSongs.slice(0, 250).map((tr, i) => {
+              const isPlayingThis = Boolean(cur && cur.id === tr.id);
+              return `
+                <div onclick="playTrackFromList(lastLibraryFilteredSongs, ${i})" class="flex items-center justify-between gap-2.5 sm:gap-3 px-3 sm:px-4 py-2.5 hover:bg-white/[0.06] cursor-pointer transition group ${isPlayingThis ? 'bg-[#FA243C]/12' : ''}">
+                  <div class="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
+                    <img src="${tr.cover}" onerror="handleCoverImageError(this, '${tr.albumId}')" class="w-10 h-10 rounded-lg object-cover shrink-0" />
+                    <div class="min-w-0 flex-1">
+                      <div class="flex items-center gap-2">
+                        ${isPlayingThis ? renderEqualizerBarsHtml(state.isPlaying) : ''}
+                        <span class="text-xs sm:text-sm font-semibold truncate ${isPlayingThis ? 'text-[#FA243C]' : 'text-white group-hover:text-[#FA243C]'}">${escapeHtml(tr.title)}</span>
+                      </div>
+                      <div class="text-[11px] sm:text-xs text-neutral-400 truncate">
+                        ${tr.singers ? `<span class="text-neutral-200 font-medium">${escapeHtml(tr.singers)}</span> • ` : ''}${escapeHtml(tr.artist)} • ${escapeHtml(cleanDisplayAlbumName(tr.albumTitle))}
+                      </div>
+                    </div>
+                  </div>
+                  <span class="text-[11px] sm:text-xs text-neutral-500 tabular-nums shrink-0">${tr.durationFormatted || formatTime(tr.duration)}</span>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+    }
+
     function renderRadioView(container) {
       container.innerHTML = `
         <div class="max-w-6xl mx-auto space-y-6">
-          <div class="flex items-end justify-between">
+          <div class="flex items-end justify-between gap-2">
             <div>
               <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#FA243C]">24/7 LOSSLESS STREAMS</div>
-              <h1 class="text-2xl sm:text-4xl font-black text-white mt-0.5">Composer Radio Stations</h1>
+              <h1 class="text-xl sm:text-4xl font-black text-white mt-0.5">Composer Radio Stations</h1>
             </div>
-            <button onclick="playSurpriseMe()" class="px-5 py-2.5 rounded-full bg-[#FA243C] hover:bg-[#E01E34] text-xs font-extrabold text-white shadow transition">
+            <button onclick="playSurpriseMe()" class="px-4 sm:px-5 py-2 sm:py-2.5 rounded-full bg-[#FA243C] hover:bg-[#E01E34] text-xs font-extrabold text-white shadow transition shrink-0">
               All-Star Mix
             </button>
           </div>
-          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
             ${ARTISTS_DIRECTORY.map(art => `
-              <div onclick="playRadioStation('${art.id}')" class="luxury-card rounded-3xl p-4 flex items-center gap-4 cursor-pointer group transition">
-                <img src="${art.cover}" onerror="this.src='${FALLBACK_COVER_ART}'" class="w-16 h-16 rounded-2xl object-cover object-top shrink-0 shadow" />
+              <div onclick="playRadioStation('${art.id}')" class="luxury-card rounded-3xl p-3.5 sm:p-4 flex items-center gap-3.5 sm:gap-4 cursor-pointer group transition">
+                <img src="${art.cover}" onerror="this.src='${FALLBACK_COVER_ART}'" class="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl object-cover object-top shrink-0 shadow" />
                 <div class="min-w-0 flex-1">
                   <div class="text-[10px] font-bold uppercase tracking-wider text-[#FA243C]">LIVE RADIO</div>
-                  <div class="text-base font-extrabold text-white truncate group-hover:text-[#FA243C]">${escapeHtml(art.name)}</div>
+                  <div class="text-sm sm:text-base font-extrabold text-white truncate group-hover:text-[#FA243C]">${escapeHtml(art.name)}</div>
                   <div class="text-xs text-neutral-400 truncate">${escapeHtml(art.tagline)}</div>
                 </div>
               </div>
@@ -3721,12 +3859,10 @@
       const ltChatDock = document.getElementById('listen-together-chat-dock');
       const isNowPlaying = view === 'now-playing';
 
-      // Hide the mini-player bar on Now Playing so full-screen transport controls have generous breathing room above the bottom nav pill
       if (miniPlayerDock) {
         miniPlayerDock.classList.toggle('hidden', isNowPlaying);
       }
 
-      // Adjust floating drawer & chat dock bottom offsets to match visible bottom chrome height
       if (queueDrawer) {
         queueDrawer.style.bottom = isNowPlaying ? '78px' : '';
       }
@@ -3743,8 +3879,8 @@
         scrollArea.classList.toggle('overflow-hidden', isNowPlaying);
         scrollArea.classList.toggle('overflow-y-auto', !isNowPlaying);
         if (isNowPlaying) {
-          scrollArea.style.paddingTop = '0.75rem';
-          scrollArea.style.paddingBottom = '0.65rem';
+          scrollArea.style.paddingTop = '0.65rem';
+          scrollArea.style.paddingBottom = '0.55rem';
         } else {
           scrollArea.style.paddingTop = '';
           scrollArea.style.paddingBottom = '';
@@ -3754,7 +3890,7 @@
       if (footerEl) {
         footerEl.classList.remove('hidden');
         footerEl.className = isNowPlaying
-          ? 'text-center text-xs text-neutral-400 pt-2.5 pb-1.5 shrink-0'
+          ? 'text-center text-xs text-neutral-400 pt-2 pb-1 shrink-0'
           : 'text-center text-xs text-neutral-500 pt-8 pb-4 shrink-0';
       }
 
@@ -3868,7 +4004,10 @@
       if (preloadedTrackId === track.id && preloadAudio) {
         preloadedTrackId = null;
       }
-      if (!corsBypassedAudioElements.has(activeAudio)) {
+      // On iOS / iPod touch Safari, omit crossorigin attribute on streaming audio so WebKit plays external FLAC/WAV reliably
+      if (IS_IOS_WEBKIT || corsBypassedAudioElements.has(activeAudio)) {
+        activeAudio.removeAttribute('crossorigin');
+      } else {
         activeAudio.crossOrigin = 'anonymous';
       }
       activeAudio.src = track.url;
@@ -3914,6 +4053,7 @@
     }
 
     function preloadNextTrackInQueue() {
+      if (IS_IOS_WEBKIT) return; // Avoid dual-stream bandwidth contention on older iPod touch Wi-Fi chips
       const nextIdx = state.currentIndex + 1;
       if (nextIdx >= 0 && nextIdx < state.queue.length && preloadAudio) {
         const nextTr = state.queue[nextIdx];
@@ -4192,6 +4332,7 @@
           lock.addEventListener('release', () => { backgroundWakeLock = null; });
         }).catch(() => {});
       }
+      if (IS_IOS_WEBKIT) return; // iOS only permits one active audio stream at a time
       try {
         if (!silentKeepAliveAudio) {
           silentKeepAliveAudio = new Audio('data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA');
@@ -4903,6 +5044,22 @@
       showToast('Playlist code copied');
     }
 
+    // Safe rounded-rectangle path helper for Safari < 16 (iPod touch iOS 12–15)
+    function drawCanvasRoundRectPath(ctx, x, y, w, h, r) {
+      const radius = Math.min(r, w / 2, h / 2);
+      ctx.beginPath();
+      ctx.moveTo(x + radius, y);
+      ctx.lineTo(x + w - radius, y);
+      ctx.quadraticCurveTo(x + w, y, x + w, y + radius);
+      ctx.lineTo(x + w, y + h - radius);
+      ctx.quadraticCurveTo(x + w, y + h, x + w - radius, y + h);
+      ctx.lineTo(x + radius, y + h);
+      ctx.quadraticCurveTo(x, y + h, x, y + h - radius);
+      ctx.lineTo(x, y + radius);
+      ctx.quadraticCurveTo(x, y, x + radius, y);
+      ctx.closePath();
+    }
+
     function loadCoverImageForCanvas(src) {
       return new Promise(resolve => {
         if (!src) return resolve(null);
@@ -4994,15 +5151,13 @@
       ctx.shadowColor = 'rgba(0, 0, 0, 0.65)';
       ctx.shadowBlur = 45;
       ctx.shadowOffsetY = 22;
-      ctx.beginPath();
-      ctx.roundRect(artX, artY, artSize, artSize, radius);
+      drawCanvasRoundRectPath(ctx, artX, artY, artSize, artSize, radius);
       ctx.fillStyle = '#18181F';
       ctx.fill();
       ctx.restore();
 
       ctx.save();
-      ctx.beginPath();
-      ctx.roundRect(artX, artY, artSize, artSize, radius);
+      drawCanvasRoundRectPath(ctx, artX, artY, artSize, artSize, radius);
       ctx.clip();
       if (coverImg) {
         const imgRatio = (coverImg.naturalWidth || artSize) / (coverImg.naturalHeight || artSize);
@@ -5022,8 +5177,7 @@
       ctx.restore();
 
       ctx.save();
-      ctx.beginPath();
-      ctx.roundRect(artX, artY, artSize, artSize, radius);
+      drawCanvasRoundRectPath(ctx, artX, artY, artSize, artSize, radius);
       ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
       ctx.lineWidth = 3;
       ctx.stroke();
@@ -5032,11 +5186,11 @@
       const leftMargin = 100;
       const maxTextWidth = W - leftMargin * 2;
       ctx.fillStyle = '#FA243C';
-      ctx.font = '800 30px Inter, -apple-system, sans-serif';
+      ctx.font = '800 30px -apple-system, Inter, sans-serif';
       ctx.fillText(`TUNE-S LOSSLESS • ${String(p.type || 'SONG').toUpperCase()}`, leftMargin, 880);
 
       ctx.fillStyle = '#FFFFFF';
-      ctx.font = '900 58px Inter, -apple-system, sans-serif';
+      ctx.font = '900 58px -apple-system, Inter, sans-serif';
       const titleLines = wrapCanvasText(ctx, p.title || '', maxTextWidth, 2);
       let cursorY = 955;
       titleLines.forEach(line => {
@@ -5045,7 +5199,7 @@
       });
 
       ctx.fillStyle = '#E4E4E7';
-      ctx.font = '600 38px Inter, -apple-system, sans-serif';
+      ctx.font = '600 38px -apple-system, Inter, sans-serif';
       const subLines = wrapCanvasText(ctx, p.subtitle || '', maxTextWidth, 1);
       if (subLines[0]) {
         ctx.fillText(subLines[0], leftMargin, cursorY + 10);
@@ -5054,13 +5208,13 @@
 
       if (p.meta) {
         ctx.fillStyle = '#A1A1AA';
-        ctx.font = '500 30px Inter, -apple-system, sans-serif';
+        ctx.font = '500 30px -apple-system, Inter, sans-serif';
         const metaLines = wrapCanvasText(ctx, p.meta, maxTextWidth, 1);
         if (metaLines[0]) ctx.fillText(metaLines[0], leftMargin, cursorY + 12);
       }
 
       ctx.fillStyle = 'rgba(255, 255, 255, 0.35)';
-      ctx.font = '600 26px Inter, -apple-system, sans-serif';
+      ctx.font = '600 26px -apple-system, Inter, sans-serif';
       ctx.fillText('tune-S by senthilkumar', leftMargin, H - 64);
 
       const safeFileName = (p.title || 'tune-s-share')
@@ -5770,6 +5924,9 @@
         saveLastPlayedTrack(trackObj);
         updatePlayerBarMetadata(trackObj);
         renderQueueDrawer();
+        if (IS_IOS_WEBKIT || corsBypassedAudioElements.has(activeAudio)) {
+          activeAudio.removeAttribute('crossorigin');
+        }
         activeAudio.src = trackObj.url;
         activeAudio.volume = state.isMuted ? 0 : state.volume;
         const setInitialSeek = () => {
@@ -6380,6 +6537,10 @@
       if (tuneSBootstrapped) return;
       tuneSBootstrapped = true;
 
+      if (IS_IOS_WEBKIT) {
+        syncLegacyIosViewportHeight();
+      }
+
       loadCustomAlbumOverrides();
       loadPermanentCovers();
       loadHiddenAlbums();
@@ -6411,10 +6572,10 @@
       setupMediaSessionHandlers();
       setupBackgroundLifecycleGuards();
 
-      renderSidebarLists();
-      syncShuffleRepeatUI();
-      updateNavHighlight();
-      renderCurrentView();
+      if (state.lastPlayedTrack && (state.lastPlayedTrack.artistId === 'hummingjays' || /^humming\s*jays$/i.test(String(state.lastPlayedTrack.artist || '').trim()))) {
+        state.lastPlayedTrack.artistId = 'hummingjays';
+        state.lastPlayedTrack.artist = 'tune-S Exclusive';
+      }
       if (state.lastPlayedTrack) updatePlayerBarMetadata(state.lastPlayedTrack);
 
       syncAllDefaultCollections().then(() => {
