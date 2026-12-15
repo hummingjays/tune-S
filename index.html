@@ -3620,6 +3620,20 @@
       lastLibraryFilteredSongs = artistTracks;
       const cur = getCurrentTrack();
       const isArtistPlaying = Boolean(cur && state.isPlaying && artistTracks.some(t => t.id === cur.id));
+      const isCurrentlySyncingArtist = isSyncingCatalog && artistAlbums.length === 0;
+
+      if (isCurrentlySyncingArtist) {
+        const artistCol = MULTI_ALBUM_COLLECTIONS.find(c => c.artistId === artist.id);
+        if (artistCol && !artistCol._prioritySyncing) {
+          artistCol._prioritySyncing = true;
+          syncCollectionByIdentifier(artistCol).finally(() => {
+            artistCol._prioritySyncing = false;
+            if (state.currentView === 'artist' && state.selectedArtistId === artist.id) {
+              renderCurrentView();
+            }
+          });
+        }
+      }
 
       container.innerHTML = `
         <div class="max-w-6xl mx-auto space-y-6 pb-6">
@@ -3629,7 +3643,11 @@
               <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#FA243C]">COMPOSER &amp; ARTIST</div>
               <h1 class="text-2xl sm:text-4xl font-black text-white truncate">${escapeHtml(artist.name)}</h1>
               <p class="text-xs text-neutral-300">${escapeHtml(artist.tagline)}</p>
-              <div class="text-xs text-neutral-400">${artistAlbums.length} Albums • ${artistTracks.length} Lossless Tracks</div>
+              <div class="text-xs text-neutral-400">
+                ${isCurrentlySyncingArtist
+                  ? '<span class="inline-flex items-center gap-1.5 text-neutral-300"><span class="w-2 h-2 rounded-full bg-[#FA243C] animate-ping"></span>Syncing albums &amp; lossless tracks...</span>'
+                  : `${artistAlbums.length} Albums • ${artistTracks.length} Lossless Tracks`}
+              </div>
               <div class="flex flex-wrap items-center justify-center sm:justify-start gap-2.5 pt-2">
                 <button onclick="playTrackFromList(lastLibraryFilteredSongs, 0)" class="px-5 sm:px-6 py-2.5 rounded-full bg-[#FA243C] hover:bg-[#E01E34] text-white text-xs sm:text-sm font-extrabold flex items-center gap-2 shadow-lg shadow-[#FA243C]/25 transition">
                   ${isArtistPlaying ? `${renderEqualizerBarsHtml(true, true)}<span>Playing</span>` : '<span>▶ Play All</span>'}
@@ -3643,22 +3661,36 @@
 
           <section class="space-y-3">
             <h2 class="text-base sm:text-lg font-extrabold text-white">Albums (${artistAlbums.length})</h2>
-            <div class="desktop-albums-grid grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3 sm:gap-4">
-              ${artistAlbums.map(alb => {
-                const cov = getAlbumDisplayCover(alb);
-                return `
-                  <div onclick="switchView('album', '${alb.id}')" class="group cursor-pointer space-y-1.5 min-w-0">
-                    <div class="aspect-square rounded-2xl overflow-hidden bg-neutral-900 shadow-lg">
-                      <img src="${cov}" onerror="handleCoverImageError(this, '${alb.id}')" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
+            ${isCurrentlySyncingArtist ? `
+              <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3 sm:gap-4">
+                ${[0, 1, 2, 3].map(() => `
+                  <div class="space-y-2 animate-pulse">
+                    <div class="aspect-square rounded-2xl bg-white/[0.06] border border-white/10 flex items-center justify-center">
+                      <div class="w-6 h-6 rounded-full border-2 border-[#FA243C] border-t-transparent animate-spin"></div>
                     </div>
-                    <div class="min-w-0">
-                      <div class="text-xs sm:text-sm font-bold text-white truncate group-hover:text-[#FA243C]">${escapeHtml(alb.title)}</div>
-                      <div class="text-[11px] text-neutral-400 truncate">${alb.year || '2026'} • ${alb.tracks?.length || 0} songs</div>
-                    </div>
+                    <div class="h-3.5 w-3/4 rounded bg-white/10"></div>
+                    <div class="h-3 w-1/2 rounded bg-white/[0.06]"></div>
                   </div>
-                `;
-              }).join('')}
-            </div>
+                `).join('')}
+              </div>
+            ` : `
+              <div class="desktop-albums-grid grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3 sm:gap-4">
+                ${artistAlbums.map(alb => {
+                  const cov = getAlbumDisplayCover(alb);
+                  return `
+                    <div onclick="switchView('album', '${alb.id}')" class="group cursor-pointer space-y-1.5 min-w-0">
+                      <div class="aspect-square rounded-2xl overflow-hidden bg-neutral-900 shadow-lg">
+                        <img src="${cov}" onerror="handleCoverImageError(this, '${alb.id}')" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
+                      </div>
+                      <div class="min-w-0">
+                        <div class="text-xs sm:text-sm font-bold text-white truncate group-hover:text-[#FA243C]">${escapeHtml(alb.title)}</div>
+                        <div class="text-[11px] text-neutral-400 truncate">${alb.year || '2026'} • ${alb.tracks?.length || 0} songs</div>
+                      </div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            `}
           </section>
 
           ${artistTracks.length ? `
@@ -6614,17 +6646,22 @@
       if (isSyncingCatalog) return;
       isSyncingCatalog = true;
       try {
+        const prioritizedCols = [...MULTI_ALBUM_COLLECTIONS].sort((a, b) => {
+          const aSelected = (state.currentView === 'artist' && a.artistId === state.selectedArtistId) ? 1 : 0;
+          const bSelected = (state.currentView === 'artist' && b.artistId === state.selectedArtistId) ? 1 : 0;
+          return bSelected - aSelected;
+        });
         const batchSize = 5;
-        for (let i = 0; i < MULTI_ALBUM_COLLECTIONS.length; i += batchSize) {
-          const batch = MULTI_ALBUM_COLLECTIONS.slice(i, i + batchSize);
+        for (let i = 0; i < prioritizedCols.length; i += batchSize) {
+          const batch = prioritizedCols.slice(i, i + batchSize);
           await Promise.all(batch.map(col => syncCollectionByIdentifier(col)));
         }
       } finally {
         isSyncingCatalog = false;
       }
+      renderSidebarLists();
+      renderCurrentView();
       if (state.albums.length) {
-        renderSidebarLists();
-        renderCurrentView();
         hydrateCatalogMetadataWorker();
       }
     }
@@ -6704,6 +6741,9 @@
         state.lastPlayedTrack.artist = 'tune-S Exclusive';
       }
       if (state.lastPlayedTrack) updatePlayerBarMetadata(state.lastPlayedTrack);
+
+      renderSidebarLists();
+      renderCurrentView();
 
       syncAllDefaultCollections().then(() => {
         checkIncomingUrlParams();
