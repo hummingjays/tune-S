@@ -1119,7 +1119,7 @@
             <option value="Govind Vasantha">Govind Vasantha</option>
             <option value="Harris Jayaraj">Harris Jayaraj</option>
             <option value="Hesham Abdul Wahab">Hesham Abdul Wahab</option>
-            <option value="tune-S Exclusive">tune-S Exclusive</option>
+            <option value="Hummingjays">Hummingjays</option>
             <option value="Ilayaraja">Ilayaraja</option>
             <option value="Nivas K. Prasanna">Nivas K. Prasanna</option>
             <option value="Others">Others</option>
@@ -1250,7 +1250,7 @@
       { id: 'govind-vasantha', name: 'Govind Vasantha', genre: 'Tamil & Malayalam', tagline: '96 & Violin-Driven Nostalgia', cover: 'https://archive.org/services/img/GovindVasantha' },
       { id: 'harris-jayaraj', name: 'Harris Jayaraj', genre: 'Tamil Soundtrack', tagline: 'Melodic Perfection & Acoustic Purity', cover: 'https://archive.org/services/img/harris_202611' },
       { id: 'hesham-abdul-wahab', name: 'Hesham Abdul Wahab', genre: 'Malayalam & Tamil', tagline: 'Hridayam & Sufi-Infused Melodies', cover: 'https://archive.org/services/img/hesham_202611' },
-      { id: 'hummingjays', name: 'tune-S Exclusive', genre: 'Lossless Originals & Curations', tagline: 'Curated High-Fidelity Originals & Covers', cover: 'https://archive.org/services/img/hummingjays' },
+      { id: 'hummingjays', name: 'Hummingjays', genre: 'Lossless Originals & Curations', tagline: 'Curated High-Fidelity Originals & Covers', cover: 'https://archive.org/services/img/hummingjays' },
       { id: 'ilayaraja', name: 'Ilayaraja', genre: 'Tamil Classics', tagline: 'Isaignani • Maestro of Symphony & Folk', cover: 'https://archive.org/services/img/ilayaraja_202611' },
       { id: 'nivas-k-prasanna', name: 'Nivas K. Prasanna', genre: 'Tamil Soundtrack', tagline: 'Orchestral & Melodic Craftsmanship', cover: 'https://archive.org/services/img/nivas-k-prasanna' },
       { id: 'others', name: 'Others', genre: 'Multi-Composer Soundtracks', tagline: 'Charan Raj & Diverse Cinema Gems', cover: 'https://archive.org/services/img/charan-raj' },
@@ -1274,7 +1274,7 @@
       { identifier: 'GovindVasantha', artistId: 'govind-vasantha', defaultArtist: 'Govind Vasantha', genre: 'Tamil & Malayalam' },
       { identifier: 'harris_202611', artistId: 'harris-jayaraj', defaultArtist: 'Harris Jayaraj', genre: 'Tamil Soundtrack' },
       { identifier: 'hesham_202611', artistId: 'hesham-abdul-wahab', defaultArtist: 'Hesham Abdul Wahab', genre: 'Malayalam & Tamil' },
-      { identifier: 'hummingjays', artistId: 'hummingjays', defaultArtist: 'tune-S Exclusive', genre: 'Lossless Originals & Curations' },
+      { identifier: 'hummingjays', artistId: 'hummingjays', defaultArtist: 'Hummingjays', genre: 'Lossless Originals & Curations' },
       { identifier: 'ilayaraja_202611', artistId: 'ilayaraja', defaultArtist: 'Ilayaraja', genre: 'Tamil Classics' },
       { identifier: 'nivas-k-prasanna', artistId: 'nivas-k-prasanna', defaultArtist: 'Nivas K. Prasanna', genre: 'Tamil Soundtrack' },
       { identifier: 'charan-raj', artistId: 'others', defaultArtist: 'Others', genre: 'Multi-Composer Soundtracks' },
@@ -1429,104 +1429,21 @@
     // ==========================================
     // Safe Storage, Formatting & String Helpers
     // ==========================================
-    const memoryStorageFallback = new Map();
-
-    function readCookieValue(name) {
-      try {
-        const prefix = `${encodeURIComponent(name)}=`;
-        const parts = String(document.cookie || '').split(';');
-        for (const part of parts) {
-          const trimmed = part.trim();
-          if (trimmed.startsWith(prefix)) {
-            return decodeURIComponent(trimmed.slice(prefix.length));
-          }
-        }
-      } catch (e) {}
-      return null;
-    }
-
-    function writeCookieValue(name, value, maxAgeSeconds = 315360000) {
-      try {
-        document.cookie = `${encodeURIComponent(name)}=${encodeURIComponent(String(value))}; path=/; max-age=${maxAgeSeconds}; SameSite=Lax`;
-      } catch (e) {}
-    }
-
-    function deleteCookieValue(name) {
-      try {
-        document.cookie = `${encodeURIComponent(name)}=; path=/; max-age=0; SameSite=Lax`;
-      } catch (e) {}
-    }
-
-    function readWindowNameStore() {
-      try {
-        if (window.name && window.name.startsWith('__TUNES_PERSIST__:')) {
-          const parsed = JSON.parse(window.name.slice('__TUNES_PERSIST__:'.length));
-          if (parsed && typeof parsed === 'object') return parsed;
-        }
-      } catch (e) {}
-      return {};
-    }
-
-    function writeWindowNameStore(patch) {
-      try {
-        const cur = readWindowNameStore();
-        const next = { ...cur, ...patch };
-        window.name = '__TUNES_PERSIST__:' + JSON.stringify(next);
-      } catch (e) {}
-    }
-
-    const DURABLE_PERSIST_KEYS = new Set([
-      DEVICE_CODE_STORAGE_KEY,
-      DEVICE_UNLOCK_STORAGE_KEY,
-      ADMIN_SESSION_KEY,
-      ADMIN_CREDS_KEY
-    ]);
-
     function safeStorageGet(key, fallback = null) {
       try {
-        const v = window.localStorage.getItem(key);
-        if (v !== null && v !== '') return v;
-      } catch (e) {}
-      try {
-        const sv = window.sessionStorage.getItem(key);
-        if (sv !== null && sv !== '') return sv;
-      } catch (e) {}
-      if (DURABLE_PERSIST_KEYS.has(key)) {
-        const ck = readCookieValue(key);
-        if (ck !== null && ck !== '') return ck;
-        const wn = readWindowNameStore();
-        if (wn[key] !== undefined && wn[key] !== null && wn[key] !== '') return String(wn[key]);
+        const v = localStorage.getItem(key);
+        return v !== null ? v : fallback;
+      } catch (e) {
+        return fallback;
       }
-      return memoryStorageFallback.has(key) ? memoryStorageFallback.get(key) : fallback;
     }
 
     function safeStorageSet(key, value) {
-      const strVal = String(value);
-      memoryStorageFallback.set(key, strVal);
-      let wrote = false;
       try {
-        window.localStorage.setItem(key, strVal);
-        wrote = true;
-      } catch (e) {}
-      if (DURABLE_PERSIST_KEYS.has(key)) {
-        try { window.sessionStorage.setItem(key, strVal); wrote = true; } catch (e) {}
-        writeCookieValue(key, strVal);
-        writeWindowNameStore({ [key]: strVal });
-      }
-      return wrote;
-    }
-
-    function safeStorageRemove(key) {
-      memoryStorageFallback.delete(key);
-      try {
-        window.localStorage.removeItem(key);
-      } catch (e) {}
-      if (DURABLE_PERSIST_KEYS.has(key)) {
-        try { window.sessionStorage.removeItem(key); } catch (e) {}
-        deleteCookieValue(key);
-        const wn = readWindowNameStore();
-        delete wn[key];
-        writeWindowNameStore(wn);
+        localStorage.setItem(key, value);
+        return true;
+      } catch (e) {
+        return false;
       }
     }
 
@@ -1695,7 +1612,7 @@
       'govind vasantha': ['govind vasantha', 'govind menon'],
       'harris jayaraj': ['harris jayaraj', 'harris'],
       'hesham abdul wahab': ['hesham abdul wahab'],
-      'tune s exclusive': ['tune s exclusive', 'tune-s exclusive', 'tunes exclusive', 'hummingjays', 'humming jays'],
+      'hummingjays': ['hummingjays', 'humming jays'],
       'ilayaraja': ['ilayaraja', 'ilaiyaraaja', 'ilayaraaja'],
       'nivas k prasanna': ['nivas k prasanna', 'nivas k. prasanna'],
       'others': ['others', 'charan raj', 'charanraj'],
@@ -2132,10 +2049,6 @@
             return true;
           });
           state.albums.forEach(alb => {
-            if (alb.artistId === 'hummingjays' || /^humming\s*jays$/i.test(String(alb.artist || '').trim())) {
-              alb.artistId = 'hummingjays';
-              alb.artist = 'tune-S Exclusive';
-            }
             const strippedTitle = stripLeadingComposerPrefix(alb.title, alb.artist);
             if (strippedTitle && strippedTitle !== alb.title) {
               alb.title = strippedTitle;
@@ -3620,20 +3533,6 @@
       lastLibraryFilteredSongs = artistTracks;
       const cur = getCurrentTrack();
       const isArtistPlaying = Boolean(cur && state.isPlaying && artistTracks.some(t => t.id === cur.id));
-      const isCurrentlySyncingArtist = isSyncingCatalog && artistAlbums.length === 0;
-
-      if (isCurrentlySyncingArtist) {
-        const artistCol = MULTI_ALBUM_COLLECTIONS.find(c => c.artistId === artist.id);
-        if (artistCol && !artistCol._prioritySyncing) {
-          artistCol._prioritySyncing = true;
-          syncCollectionByIdentifier(artistCol).finally(() => {
-            artistCol._prioritySyncing = false;
-            if (state.currentView === 'artist' && state.selectedArtistId === artist.id) {
-              renderCurrentView();
-            }
-          });
-        }
-      }
 
       container.innerHTML = `
         <div class="max-w-6xl mx-auto space-y-6 pb-6">
@@ -3643,11 +3542,7 @@
               <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#FA243C]">COMPOSER &amp; ARTIST</div>
               <h1 class="text-2xl sm:text-4xl font-black text-white truncate">${escapeHtml(artist.name)}</h1>
               <p class="text-xs text-neutral-300">${escapeHtml(artist.tagline)}</p>
-              <div class="text-xs text-neutral-400">
-                ${isCurrentlySyncingArtist
-                  ? '<span class="inline-flex items-center gap-1.5 text-neutral-300"><span class="w-2 h-2 rounded-full bg-[#FA243C] animate-ping"></span>Syncing albums &amp; lossless tracks...</span>'
-                  : `${artistAlbums.length} Albums • ${artistTracks.length} Lossless Tracks`}
-              </div>
+              <div class="text-xs text-neutral-400">${artistAlbums.length} Albums • ${artistTracks.length} Lossless Tracks</div>
               <div class="flex flex-wrap items-center justify-center sm:justify-start gap-2.5 pt-2">
                 <button onclick="playTrackFromList(lastLibraryFilteredSongs, 0)" class="px-5 sm:px-6 py-2.5 rounded-full bg-[#FA243C] hover:bg-[#E01E34] text-white text-xs sm:text-sm font-extrabold flex items-center gap-2 shadow-lg shadow-[#FA243C]/25 transition">
                   ${isArtistPlaying ? `${renderEqualizerBarsHtml(true, true)}<span>Playing</span>` : '<span>▶ Play All</span>'}
@@ -3661,36 +3556,22 @@
 
           <section class="space-y-3">
             <h2 class="text-base sm:text-lg font-extrabold text-white">Albums (${artistAlbums.length})</h2>
-            ${isCurrentlySyncingArtist ? `
-              <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3 sm:gap-4">
-                ${[0, 1, 2, 3].map(() => `
-                  <div class="space-y-2 animate-pulse">
-                    <div class="aspect-square rounded-2xl bg-white/[0.06] border border-white/10 flex items-center justify-center">
-                      <div class="w-6 h-6 rounded-full border-2 border-[#FA243C] border-t-transparent animate-spin"></div>
+            <div class="desktop-albums-grid grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3 sm:gap-4">
+              ${artistAlbums.map(alb => {
+                const cov = getAlbumDisplayCover(alb);
+                return `
+                  <div onclick="switchView('album', '${alb.id}')" class="group cursor-pointer space-y-1.5 min-w-0">
+                    <div class="aspect-square rounded-2xl overflow-hidden bg-neutral-900 shadow-lg">
+                      <img src="${cov}" onerror="handleCoverImageError(this, '${alb.id}')" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
                     </div>
-                    <div class="h-3.5 w-3/4 rounded bg-white/10"></div>
-                    <div class="h-3 w-1/2 rounded bg-white/[0.06]"></div>
+                    <div class="min-w-0">
+                      <div class="text-xs sm:text-sm font-bold text-white truncate group-hover:text-[#FA243C]">${escapeHtml(alb.title)}</div>
+                      <div class="text-[11px] text-neutral-400 truncate">${alb.year || '2026'} • ${alb.tracks?.length || 0} songs</div>
+                    </div>
                   </div>
-                `).join('')}
-              </div>
-            ` : `
-              <div class="desktop-albums-grid grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3 sm:gap-4">
-                ${artistAlbums.map(alb => {
-                  const cov = getAlbumDisplayCover(alb);
-                  return `
-                    <div onclick="switchView('album', '${alb.id}')" class="group cursor-pointer space-y-1.5 min-w-0">
-                      <div class="aspect-square rounded-2xl overflow-hidden bg-neutral-900 shadow-lg">
-                        <img src="${cov}" onerror="handleCoverImageError(this, '${alb.id}')" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
-                      </div>
-                      <div class="min-w-0">
-                        <div class="text-xs sm:text-sm font-bold text-white truncate group-hover:text-[#FA243C]">${escapeHtml(alb.title)}</div>
-                        <div class="text-[11px] text-neutral-400 truncate">${alb.year || '2026'} • ${alb.tracks?.length || 0} songs</div>
-                      </div>
-                    </div>
-                  `;
-                }).join('')}
-              </div>
-            `}
+                `;
+              }).join('')}
+            </div>
           </section>
 
           ${artistTracks.length ? `
@@ -5359,29 +5240,21 @@
     // Device Authorization Gate & Admin Sign-In
     // ==========================================
     function normalizeDeviceCodeInput(raw) {
-      return String(raw || '')
-        .trim()
-        .toUpperCase()
-        .replace(/[\u2010-\u2015\u2212\uFE58\uFE63\uFF0D]/g, '-')
-        .replace(/\s+/g, '');
+      return String(raw || '').trim().toUpperCase().replace(/\s+/g, '');
     }
 
     function normalizeUnlockKeyInput(raw) {
-      return String(raw || '')
-        .trim()
-        .toUpperCase()
-        .replace(/[\u2010-\u2015\u2212\uFE58\uFE63\uFF0D]/g, '-')
-        .replace(/\s+/g, '');
+      return String(raw || '').trim().toUpperCase().replace(/\s+/g, '');
     }
 
     function getOrCreateDeviceCode() {
-      let code = normalizeDeviceCodeInput(safeStorageGet(DEVICE_CODE_STORAGE_KEY, ''));
-      if (!code || code === 'TS-0000-00' || !/^TS-[A-Z0-9]{4}-[A-Z0-9]{2}$/.test(code)) {
+      let code = safeStorageGet(DEVICE_CODE_STORAGE_KEY, '');
+      if (!code || !/^TS-[A-Z0-9]{4}-[A-Z0-9]{2}$/.test(code)) {
         const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
         const rand = n => Array.from({ length: n }, () => chars[Math.floor(Math.random() * chars.length)]).join('');
         code = `TS-${rand(4)}-${rand(2)}`;
+        safeStorageSet(DEVICE_CODE_STORAGE_KEY, code);
       }
-      safeStorageSet(DEVICE_CODE_STORAGE_KEY, code);
       state.deviceCode = code;
       return code;
     }
@@ -5407,10 +5280,7 @@
       const clean = normalizeUnlockKeyInput(keyInput).replace(/[^A-Z0-9-]/g, '');
       if (!code || !clean) return false;
 
-      let parts = clean.split('-').filter(Boolean);
-      if (parts.length === 1 && clean.startsWith('UNLOCK') && clean.length >= 15) {
-        parts = ['UNLOCK', clean.slice(6, 10), clean.slice(10, 14), clean.slice(14)];
-      }
+      const parts = clean.split('-').filter(Boolean);
       if (parts.length !== 4 || parts[0] !== 'UNLOCK') return false;
 
       const expHex = parts[3];
@@ -5428,28 +5298,16 @@
     }
 
     function syncDeviceAuthorizationGate() {
-      const savedIsAdmin = safeStorageGet(ADMIN_SESSION_KEY, 'false') === 'true';
-      if (savedIsAdmin) state.isAdmin = true;
-
-      const displayedCode = normalizeDeviceCodeInput(document.getElementById('gate-device-code')?.textContent || '');
-      const hasValidDisplayedCode = /^TS-[A-Z0-9]{4}-[A-Z0-9]{2}$/.test(displayedCode) && displayedCode !== 'TS-0000-00';
-      const code = hasValidDisplayedCode
-        ? displayedCode
-        : getOrCreateDeviceCode();
-      state.deviceCode = code;
-      safeStorageSet(DEVICE_CODE_STORAGE_KEY, code);
-
+      const code = getOrCreateDeviceCode();
       const codeEl = document.getElementById('gate-device-code');
       if (codeEl) codeEl.textContent = code;
 
-      const savedKey = normalizeUnlockKeyInput(safeStorageGet(DEVICE_UNLOCK_STORAGE_KEY, ''));
+      const savedKey = safeStorageGet(DEVICE_UNLOCK_STORAGE_KEY, '');
       const validKey = Boolean(savedKey) && verifyDeviceUnlockKey(code, savedKey);
-      if (validKey) {
-        safeStorageSet(DEVICE_UNLOCK_STORAGE_KEY, savedKey);
-      } else if (savedKey) {
-        safeStorageRemove(DEVICE_UNLOCK_STORAGE_KEY);
+      if (!validKey && savedKey) {
+        try { localStorage.removeItem(DEVICE_UNLOCK_STORAGE_KEY); } catch (e) {}
       }
-      state.isDeviceUnlocked = Boolean(state.isAdmin || validKey || state.isDeviceUnlocked);
+      state.isDeviceUnlocked = Boolean(state.isAdmin || validKey);
 
       const gate = document.getElementById('device-access-gate');
       if (gate) {
@@ -5459,11 +5317,7 @@
     }
 
     function copyGateDeviceCode() {
-      const displayedCode = normalizeDeviceCodeInput(document.getElementById('gate-device-code')?.textContent || '');
-      const hasValidDisplayedCode = /^TS-[A-Z0-9]{4}-[A-Z0-9]{2}$/.test(displayedCode) && displayedCode !== 'TS-0000-00';
-      const code = hasValidDisplayedCode
-        ? displayedCode
-        : (state.deviceCode && state.deviceCode !== 'TS-0000-00' ? state.deviceCode : getOrCreateDeviceCode());
+      const code = state.deviceCode || getOrCreateDeviceCode();
       copyTextToClipboardFallback(code);
       showToast('Device Request Code copied!');
     }
@@ -5471,29 +5325,16 @@
     function submitDeviceUnlockKey() {
       const inp = document.getElementById('gate-unlock-key-input');
       const err = document.getElementById('gate-unlock-error');
-      const rawKey = normalizeUnlockKeyInput(inp?.value || '').replace(/[^A-Z0-9-]/g, '');
-      let parts = rawKey.split('-').filter(Boolean);
-      if (parts.length === 1 && rawKey.startsWith('UNLOCK') && rawKey.length >= 15) {
-        parts = ['UNLOCK', rawKey.slice(6, 10), rawKey.slice(10, 14), rawKey.slice(14)];
-      }
-      const key = parts.length === 4 ? parts.join('-') : rawKey;
-
-      const displayedCode = normalizeDeviceCodeInput(document.getElementById('gate-device-code')?.textContent || '');
-      const hasValidDisplayedCode = /^TS-[A-Z0-9]{4}-[A-Z0-9]{2}$/.test(displayedCode) && displayedCode !== 'TS-0000-00';
-      const code = hasValidDisplayedCode
-        ? displayedCode
-        : normalizeDeviceCodeInput(state.deviceCode && state.deviceCode !== 'TS-0000-00' ? state.deviceCode : getOrCreateDeviceCode());
+      const key = normalizeUnlockKeyInput(inp?.value || '').replace(/[^A-Z0-9-]/g, '');
+      const code = normalizeDeviceCodeInput(state.deviceCode || getOrCreateDeviceCode());
 
       if (verifyDeviceUnlockKey(code, key)) {
-        safeStorageSet(DEVICE_CODE_STORAGE_KEY, code);
         safeStorageSet(DEVICE_UNLOCK_STORAGE_KEY, key);
         if (err) err.classList.add('hidden');
         state.isDeviceUnlocked = true;
         const gate = document.getElementById('device-access-gate');
-        if (gate) {
-          gate.classList.add('hidden');
-          gate.style.display = 'none';
-        }
+        if (gate) gate.classList.add('hidden');
+        syncDeviceAuthorizationGate();
         showToast('Browser unlocked!');
       } else if (err) {
         err.textContent = `Invalid or expired Unlock Key for ${code}.`;
@@ -6646,22 +6487,17 @@
       if (isSyncingCatalog) return;
       isSyncingCatalog = true;
       try {
-        const prioritizedCols = [...MULTI_ALBUM_COLLECTIONS].sort((a, b) => {
-          const aSelected = (state.currentView === 'artist' && a.artistId === state.selectedArtistId) ? 1 : 0;
-          const bSelected = (state.currentView === 'artist' && b.artistId === state.selectedArtistId) ? 1 : 0;
-          return bSelected - aSelected;
-        });
         const batchSize = 5;
-        for (let i = 0; i < prioritizedCols.length; i += batchSize) {
-          const batch = prioritizedCols.slice(i, i + batchSize);
+        for (let i = 0; i < MULTI_ALBUM_COLLECTIONS.length; i += batchSize) {
+          const batch = MULTI_ALBUM_COLLECTIONS.slice(i, i + batchSize);
           await Promise.all(batch.map(col => syncCollectionByIdentifier(col)));
         }
       } finally {
         isSyncingCatalog = false;
       }
-      renderSidebarLists();
-      renderCurrentView();
       if (state.albums.length) {
+        renderSidebarLists();
+        renderCurrentView();
         hydrateCatalogMetadataWorker();
       }
     }
@@ -6696,10 +6532,6 @@
     function bootstrapTuneSApp() {
       if (tuneSBootstrapped) return;
       tuneSBootstrapped = true;
-
-      try {
-        syncDeviceAuthorizationGate();
-      } catch (e) {}
 
       if (IS_IOS_WEBKIT) {
         syncLegacyIosViewportHeight();
@@ -6736,14 +6568,11 @@
       setupMediaSessionHandlers();
       setupBackgroundLifecycleGuards();
 
-      if (state.lastPlayedTrack && (state.lastPlayedTrack.artistId === 'hummingjays' || /^humming\s*jays$/i.test(String(state.lastPlayedTrack.artist || '').trim()))) {
-        state.lastPlayedTrack.artistId = 'hummingjays';
-        state.lastPlayedTrack.artist = 'tune-S Exclusive';
-      }
-      if (state.lastPlayedTrack) updatePlayerBarMetadata(state.lastPlayedTrack);
-
       renderSidebarLists();
+      syncShuffleRepeatUI();
+      updateNavHighlight();
       renderCurrentView();
+      if (state.lastPlayedTrack) updatePlayerBarMetadata(state.lastPlayedTrack);
 
       syncAllDefaultCollections().then(() => {
         checkIncomingUrlParams();
