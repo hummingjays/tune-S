@@ -1119,7 +1119,7 @@
             <option value="Govind Vasantha">Govind Vasantha</option>
             <option value="Harris Jayaraj">Harris Jayaraj</option>
             <option value="Hesham Abdul Wahab">Hesham Abdul Wahab</option>
-            <option value="tune-S">tune-S</option>
+            <option value="Hummingjays">Hummingjays</option>
             <option value="Ilayaraja">Ilayaraja</option>
             <option value="Nivas K. Prasanna">Nivas K. Prasanna</option>
             <option value="Others">Others</option>
@@ -1250,7 +1250,7 @@
       { id: 'govind-vasantha', name: 'Govind Vasantha', genre: 'Tamil & Malayalam', tagline: '96 & Violin-Driven Nostalgia', cover: 'https://archive.org/services/img/GovindVasantha' },
       { id: 'harris-jayaraj', name: 'Harris Jayaraj', genre: 'Tamil Soundtrack', tagline: 'Melodic Perfection & Acoustic Purity', cover: 'https://archive.org/services/img/harris_202611' },
       { id: 'hesham-abdul-wahab', name: 'Hesham Abdul Wahab', genre: 'Malayalam & Tamil', tagline: 'Hridayam & Sufi-Infused Melodies', cover: 'https://archive.org/services/img/hesham_202611' },
-      { id: 'hummingjays', name: 'tune-S', genre: 'Lossless Originals & Curations', tagline: 'Curated High-Fidelity Originals & Covers', cover: 'https://archive.org/services/img/hummingjays' },
+      { id: 'hummingjays', name: 'Hummingjays', genre: 'Lossless Originals & Curations', tagline: 'Curated High-Fidelity Originals & Covers', cover: 'https://archive.org/services/img/hummingjays' },
       { id: 'ilayaraja', name: 'Ilayaraja', genre: 'Tamil Classics', tagline: 'Isaignani • Maestro of Symphony & Folk', cover: 'https://archive.org/services/img/ilayaraja_202611' },
       { id: 'nivas-k-prasanna', name: 'Nivas K. Prasanna', genre: 'Tamil Soundtrack', tagline: 'Orchestral & Melodic Craftsmanship', cover: 'https://archive.org/services/img/nivas-k-prasanna' },
       { id: 'others', name: 'Others', genre: 'Multi-Composer Soundtracks', tagline: 'Charan Raj & Diverse Cinema Gems', cover: 'https://archive.org/services/img/charan-raj' },
@@ -1274,7 +1274,7 @@
       { identifier: 'GovindVasantha', artistId: 'govind-vasantha', defaultArtist: 'Govind Vasantha', genre: 'Tamil & Malayalam' },
       { identifier: 'harris_202611', artistId: 'harris-jayaraj', defaultArtist: 'Harris Jayaraj', genre: 'Tamil Soundtrack' },
       { identifier: 'hesham_202611', artistId: 'hesham-abdul-wahab', defaultArtist: 'Hesham Abdul Wahab', genre: 'Malayalam & Tamil' },
-      { identifier: 'hummingjays', artistId: 'hummingjays', defaultArtist: 'tune-S', genre: 'Lossless Originals & Curations' },
+      { identifier: 'hummingjays', artistId: 'hummingjays', defaultArtist: 'Hummingjays', genre: 'Lossless Originals & Curations' },
       { identifier: 'ilayaraja_202611', artistId: 'ilayaraja', defaultArtist: 'Ilayaraja', genre: 'Tamil Classics' },
       { identifier: 'nivas-k-prasanna', artistId: 'nivas-k-prasanna', defaultArtist: 'Nivas K. Prasanna', genre: 'Tamil Soundtrack' },
       { identifier: 'charan-raj', artistId: 'others', defaultArtist: 'Others', genre: 'Multi-Composer Soundtracks' },
@@ -1612,7 +1612,7 @@
       'govind vasantha': ['govind vasantha', 'govind menon'],
       'harris jayaraj': ['harris jayaraj', 'harris'],
       'hesham abdul wahab': ['hesham abdul wahab'],
-      'tune s': ['tune s', 'tune-s', 'tunes', 'hummingjays', 'humming jays'],
+      'hummingjays': ['hummingjays', 'humming jays'],
       'ilayaraja': ['ilayaraja', 'ilaiyaraaja', 'ilayaraaja'],
       'nivas k prasanna': ['nivas k prasanna', 'nivas k. prasanna'],
       'others': ['others', 'charan raj', 'charanraj'],
@@ -2058,27 +2058,12 @@
               alb._onlineChecked = false;
               (alb.tracks || []).forEach(t => { t._headerHydrated = false; });
             }
-            if (alb.artistId === 'hummingjays' || /^humming\s*jays$/i.test(String(alb.artist || '').trim())) {
-              alb.artistId = 'hummingjays';
-              alb.artist = 'tune-S';
-            }
             if (state.permanentCovers[alb.id] && isValidRealCoverUrl(state.permanentCovers[alb.id])) {
-      state.playlists.forEach(pl => {
-        (pl.tracks || []).forEach(t => {
-          if (t && (t.artistId === 'hummingjays' || /^humming\s*jays$/i.test(String(t.artist || '').trim()))) {
-            t.artistId = 'hummingjays';
-            t.artist = 'tune-S';
-          }
-        });
-      });
-      if (state.lastPlayedTrack && (state.lastPlayedTrack.artistId === 'hummingjays' || /^humming\s*jays$/i.test(String(state.lastPlayedTrack.artist || '').trim()))) {
-        state.lastPlayedTrack.artistId = 'hummingjays';
-        state.lastPlayedTrack.artist = 'tune-S';
-        saveLastPlayedTrack(state.lastPlayedTrack);
-      }
-      saveAlbumsToStorage();
-      savePlaylistsToStorage();
-    }
+              alb.cover = state.permanentCovers[alb.id];
+            } else {
+              alb.cover = '';
+              alb._onlineChecked = false;
+            }
             applyCustomAlbumOverrideToAlbum(alb);
             const resolvedCov = getAlbumDisplayCover(alb);
             const dedupMap = new Map();
@@ -5254,6 +5239,65 @@
     // ==========================================
     // Device Authorization Gate & Admin Sign-In
     // ==========================================
+    const DEVICE_WINDOW_NAME_PREFIX = 'TUNES_UNLOCK_GRANT_V1::';
+
+    function readWindowNameGrantPayload() {
+      try {
+        const wn = String(window.name || '');
+        if (!wn.startsWith(DEVICE_WINDOW_NAME_PREFIX)) return null;
+        return JSON.parse(wn.slice(DEVICE_WINDOW_NAME_PREFIX.length));
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function writeWindowNameGrantPayload(code, key) {
+      try {
+        window.name = DEVICE_WINDOW_NAME_PREFIX + JSON.stringify({ code, key });
+      } catch (e) {}
+    }
+
+    function readCookieValue(cookieName) {
+      try {
+        const escaped = cookieName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        const match = document.cookie.match(new RegExp('(?:^|;\\s*)' + escaped + '=([^;]*)'));
+        return match ? decodeURIComponent(match[1]) : '';
+      } catch (e) {
+        return '';
+      }
+    }
+
+    function writePersistentCookie(cookieName, value, days = 3650) {
+      try {
+        const maxAge = Math.max(60, Math.round(days * 86400));
+        document.cookie = `${cookieName}=${encodeURIComponent(value)}; path=/; max-age=${maxAge}; SameSite=Lax`;
+      } catch (e) {}
+    }
+
+    function persistDeviceGrantAcrossStores(code, key) {
+      const cleanCode = normalizeDeviceCodeInput(code);
+      const cleanKey = normalizeUnlockKeyInput(key).replace(/[^A-Z0-9-]/g, '');
+      if (!cleanCode || !cleanKey) return;
+      safeStorageSet(DEVICE_CODE_STORAGE_KEY, cleanCode);
+      safeStorageSet(DEVICE_UNLOCK_STORAGE_KEY, cleanKey);
+      try { sessionStorage.setItem(DEVICE_CODE_STORAGE_KEY, cleanCode); } catch (e) {}
+      try { sessionStorage.setItem(DEVICE_UNLOCK_STORAGE_KEY, cleanKey); } catch (e) {}
+      writePersistentCookie(DEVICE_CODE_STORAGE_KEY, cleanCode, 3650);
+      writePersistentCookie(DEVICE_UNLOCK_STORAGE_KEY, cleanKey, 3650);
+      writeWindowNameGrantPayload(cleanCode, cleanKey);
+    }
+
+    function clearInvalidDeviceGrantStores() {
+      try { localStorage.removeItem(DEVICE_UNLOCK_STORAGE_KEY); } catch (e) {}
+      try { sessionStorage.removeItem(DEVICE_UNLOCK_STORAGE_KEY); } catch (e) {}
+      try { document.cookie = `${DEVICE_UNLOCK_STORAGE_KEY}=; path=/; max-age=0; SameSite=Lax`; } catch (e) {}
+      try {
+        if (String(window.name || '').startsWith(DEVICE_WINDOW_NAME_PREFIX)) {
+          window.name = '';
+        }
+      } catch (e) {}
+    }
+
     function normalizeDeviceCodeInput(raw) {
       return String(raw || '').trim().toUpperCase().replace(/\s+/g, '');
     }
@@ -5263,13 +5307,21 @@
     }
 
     function getOrCreateDeviceCode() {
-      let code = safeStorageGet(DEVICE_CODE_STORAGE_KEY, '');
+      const wnGrant = readWindowNameGrantPayload();
+      let code = safeStorageGet(DEVICE_CODE_STORAGE_KEY, '') ||
+        (() => { try { return sessionStorage.getItem(DEVICE_CODE_STORAGE_KEY) || ''; } catch (e) { return ''; } })() ||
+        readCookieValue(DEVICE_CODE_STORAGE_KEY) ||
+        (wnGrant?.code || '');
+
+      code = normalizeDeviceCodeInput(code);
       if (!code || !/^TS-[A-Z0-9]{4}-[A-Z0-9]{2}$/.test(code)) {
         const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
         const rand = n => Array.from({ length: n }, () => chars[Math.floor(Math.random() * chars.length)]).join('');
         code = `TS-${rand(4)}-${rand(2)}`;
-        safeStorageSet(DEVICE_CODE_STORAGE_KEY, code);
       }
+      safeStorageSet(DEVICE_CODE_STORAGE_KEY, code);
+      try { sessionStorage.setItem(DEVICE_CODE_STORAGE_KEY, code); } catch (e) {}
+      writePersistentCookie(DEVICE_CODE_STORAGE_KEY, code, 3650);
       state.deviceCode = code;
       return code;
     }
@@ -5317,12 +5369,51 @@
       const codeEl = document.getElementById('gate-device-code');
       if (codeEl) codeEl.textContent = code;
 
-      const savedKey = safeStorageGet(DEVICE_UNLOCK_STORAGE_KEY, '');
-      const validKey = Boolean(savedKey) && verifyDeviceUnlockKey(code, savedKey);
-      if (!validKey && savedKey) {
-        try { localStorage.removeItem(DEVICE_UNLOCK_STORAGE_KEY); } catch (e) {}
+      const wnGrant = readWindowNameGrantPayload();
+      const candidateKeys = [
+        safeStorageGet(DEVICE_UNLOCK_STORAGE_KEY, ''),
+        (() => { try { return sessionStorage.getItem(DEVICE_UNLOCK_STORAGE_KEY) || ''; } catch (e) { return ''; } })(),
+        readCookieValue(DEVICE_UNLOCK_STORAGE_KEY),
+        wnGrant?.key || ''
+      ]
+        .map(k => normalizeUnlockKeyInput(k).replace(/[^A-Z0-9-]/g, ''))
+        .filter(Boolean);
+
+      const candidateCodes = Array.from(new Set([
+        code,
+        normalizeDeviceCodeInput(wnGrant?.code || ''),
+        normalizeDeviceCodeInput(readCookieValue(DEVICE_CODE_STORAGE_KEY))
+      ].filter(c => /^TS-[A-Z0-9]{4}-[A-Z0-9]{2}$/.test(c))));
+
+      let matchedCode = '';
+      let matchedKey = '';
+      for (const c of candidateCodes) {
+        for (const k of candidateKeys) {
+          if (verifyDeviceUnlockKey(c, k)) {
+            matchedCode = c;
+            matchedKey = k;
+            break;
+          }
+        }
+        if (matchedKey) break;
       }
-      state.isDeviceUnlocked = Boolean(state.isAdmin || validKey);
+
+      if (matchedKey) {
+        state.deviceCode = matchedCode;
+        if (codeEl) codeEl.textContent = matchedCode;
+        persistDeviceGrantAcrossStores(matchedCode, matchedKey);
+      } else if (candidateKeys.length > 0) {
+        clearInvalidDeviceGrantStores();
+      }
+
+      const adminPersisted = safeStorageGet(ADMIN_SESSION_KEY, 'false') === 'true' ||
+        (() => { try { return sessionStorage.getItem(ADMIN_SESSION_KEY) === 'true'; } catch (e) { return false; } })() ||
+        readCookieValue(ADMIN_SESSION_KEY) === 'true';
+      if (adminPersisted && !state.isAdmin) {
+        state.isAdmin = true;
+      }
+
+      state.isDeviceUnlocked = Boolean(state.isAdmin || matchedKey);
 
       const gate = document.getElementById('device-access-gate');
       if (gate) {
@@ -5344,11 +5435,14 @@
       const code = normalizeDeviceCodeInput(state.deviceCode || getOrCreateDeviceCode());
 
       if (verifyDeviceUnlockKey(code, key)) {
-        safeStorageSet(DEVICE_UNLOCK_STORAGE_KEY, key);
+        persistDeviceGrantAcrossStores(code, key);
         if (err) err.classList.add('hidden');
         state.isDeviceUnlocked = true;
         const gate = document.getElementById('device-access-gate');
-        if (gate) gate.classList.add('hidden');
+        if (gate) {
+          gate.classList.add('hidden');
+          gate.style.display = 'none';
+        }
         syncDeviceAuthorizationGate();
         showToast('Browser unlocked!');
       } else if (err) {
@@ -5398,8 +5492,11 @@
       if (user === validUser && (pass === validPass || pass.toLowerCase() === 'hummingjays')) {
         state.isAdmin = true;
         safeStorageSet(ADMIN_SESSION_KEY, 'true');
-        const permKey = computeExpectedUnlockKey(getOrCreateDeviceCode(), 0);
-        safeStorageSet(DEVICE_UNLOCK_STORAGE_KEY, permKey);
+        try { sessionStorage.setItem(ADMIN_SESSION_KEY, 'true'); } catch (e) {}
+        writePersistentCookie(ADMIN_SESSION_KEY, 'true', 3650);
+        const deviceCode = getOrCreateDeviceCode();
+        const permKey = computeExpectedUnlockKey(deviceCode, 0);
+        persistDeviceGrantAcrossStores(deviceCode, permKey);
         if (err) err.classList.add('hidden');
         closeAdminLoginModal();
         syncAdminUI();
@@ -5415,6 +5512,8 @@
     function logoutAdmin() {
       state.isAdmin = false;
       safeStorageSet(ADMIN_SESSION_KEY, 'false');
+      try { sessionStorage.setItem(ADMIN_SESSION_KEY, 'false'); } catch (e) {}
+      writePersistentCookie(ADMIN_SESSION_KEY, 'false', 3650);
       syncAdminUI();
       syncDeviceAuthorizationGate();
       renderCurrentView();
