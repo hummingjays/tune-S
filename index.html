@@ -1119,7 +1119,7 @@
             <option value="Govind Vasantha">Govind Vasantha</option>
             <option value="Harris Jayaraj">Harris Jayaraj</option>
             <option value="Hesham Abdul Wahab">Hesham Abdul Wahab</option>
-            <option value="Hummingjays">Hummingjays</option>
+            <option value="tune-S">tune-S</option>
             <option value="Ilayaraja">Ilayaraja</option>
             <option value="Nivas K. Prasanna">Nivas K. Prasanna</option>
             <option value="Others">Others</option>
@@ -1250,7 +1250,7 @@
       { id: 'govind-vasantha', name: 'Govind Vasantha', genre: 'Tamil & Malayalam', tagline: '96 & Violin-Driven Nostalgia', cover: 'https://archive.org/services/img/GovindVasantha' },
       { id: 'harris-jayaraj', name: 'Harris Jayaraj', genre: 'Tamil Soundtrack', tagline: 'Melodic Perfection & Acoustic Purity', cover: 'https://archive.org/services/img/harris_202611' },
       { id: 'hesham-abdul-wahab', name: 'Hesham Abdul Wahab', genre: 'Malayalam & Tamil', tagline: 'Hridayam & Sufi-Infused Melodies', cover: 'https://archive.org/services/img/hesham_202611' },
-      { id: 'hummingjays', name: 'Hummingjays', genre: 'Lossless Originals & Curations', tagline: 'Curated High-Fidelity Originals & Covers', cover: 'https://archive.org/services/img/hummingjays' },
+      { id: 'hummingjays', name: 'tune-S', genre: 'Lossless Originals & Curations', tagline: 'Curated High-Fidelity Originals & Covers', cover: 'https://archive.org/services/img/hummingjays' },
       { id: 'ilayaraja', name: 'Ilayaraja', genre: 'Tamil Classics', tagline: 'Isaignani • Maestro of Symphony & Folk', cover: 'https://archive.org/services/img/ilayaraja_202611' },
       { id: 'nivas-k-prasanna', name: 'Nivas K. Prasanna', genre: 'Tamil Soundtrack', tagline: 'Orchestral & Melodic Craftsmanship', cover: 'https://archive.org/services/img/nivas-k-prasanna' },
       { id: 'others', name: 'Others', genre: 'Multi-Composer Soundtracks', tagline: 'Charan Raj & Diverse Cinema Gems', cover: 'https://archive.org/services/img/charan-raj' },
@@ -1274,7 +1274,7 @@
       { identifier: 'GovindVasantha', artistId: 'govind-vasantha', defaultArtist: 'Govind Vasantha', genre: 'Tamil & Malayalam' },
       { identifier: 'harris_202611', artistId: 'harris-jayaraj', defaultArtist: 'Harris Jayaraj', genre: 'Tamil Soundtrack' },
       { identifier: 'hesham_202611', artistId: 'hesham-abdul-wahab', defaultArtist: 'Hesham Abdul Wahab', genre: 'Malayalam & Tamil' },
-      { identifier: 'hummingjays', artistId: 'hummingjays', defaultArtist: 'Hummingjays', genre: 'Lossless Originals & Curations' },
+      { identifier: 'hummingjays', artistId: 'hummingjays', defaultArtist: 'tune-S', genre: 'Lossless Originals & Curations' },
       { identifier: 'ilayaraja_202611', artistId: 'ilayaraja', defaultArtist: 'Ilayaraja', genre: 'Tamil Classics' },
       { identifier: 'nivas-k-prasanna', artistId: 'nivas-k-prasanna', defaultArtist: 'Nivas K. Prasanna', genre: 'Tamil Soundtrack' },
       { identifier: 'charan-raj', artistId: 'others', defaultArtist: 'Others', genre: 'Multi-Composer Soundtracks' },
@@ -1612,7 +1612,7 @@
       'govind vasantha': ['govind vasantha', 'govind menon'],
       'harris jayaraj': ['harris jayaraj', 'harris'],
       'hesham abdul wahab': ['hesham abdul wahab'],
-      'hummingjays': ['hummingjays', 'humming jays'],
+      'tune s': ['tune s', 'tune-s', 'tunes', 'hummingjays', 'humming jays'],
       'ilayaraja': ['ilayaraja', 'ilaiyaraaja', 'ilayaraaja'],
       'nivas k prasanna': ['nivas k prasanna', 'nivas k. prasanna'],
       'others': ['others', 'charan raj', 'charanraj'],
@@ -2058,12 +2058,27 @@
               alb._onlineChecked = false;
               (alb.tracks || []).forEach(t => { t._headerHydrated = false; });
             }
-            if (state.permanentCovers[alb.id] && isValidRealCoverUrl(state.permanentCovers[alb.id])) {
-              alb.cover = state.permanentCovers[alb.id];
-            } else {
-              alb.cover = '';
-              alb._onlineChecked = false;
+            if (alb.artistId === 'hummingjays' || /^humming\s*jays$/i.test(String(alb.artist || '').trim())) {
+              alb.artistId = 'hummingjays';
+              alb.artist = 'tune-S';
             }
+            if (state.permanentCovers[alb.id] && isValidRealCoverUrl(state.permanentCovers[alb.id])) {
+      state.playlists.forEach(pl => {
+        (pl.tracks || []).forEach(t => {
+          if (t && (t.artistId === 'hummingjays' || /^humming\s*jays$/i.test(String(t.artist || '').trim()))) {
+            t.artistId = 'hummingjays';
+            t.artist = 'tune-S';
+          }
+        });
+      });
+      if (state.lastPlayedTrack && (state.lastPlayedTrack.artistId === 'hummingjays' || /^humming\s*jays$/i.test(String(state.lastPlayedTrack.artist || '').trim()))) {
+        state.lastPlayedTrack.artistId = 'hummingjays';
+        state.lastPlayedTrack.artist = 'tune-S';
+        saveLastPlayedTrack(state.lastPlayedTrack);
+      }
+      saveAlbumsToStorage();
+      savePlaylistsToStorage();
+    }
             applyCustomAlbumOverrideToAlbum(alb);
             const resolvedCov = getAlbumDisplayCover(alb);
             const dedupMap = new Map();
