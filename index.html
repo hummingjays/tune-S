@@ -233,6 +233,18 @@
         inset 1px 0 0 rgba(255, 255, 255, 0.26),
         inset 0 1px 0 rgba(255, 255, 255, 0.2);
       transition: box-shadow 0.42s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.32s ease;
+      -webkit-touch-callout: none;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+    .cd-cover-reveal img,
+    .cd-rack-slot img,
+    .desktop-albums-grid img {
+      pointer-events: none;
+      -webkit-touch-callout: none;
+      -webkit-user-drag: none;
+      -webkit-user-select: none;
+      user-select: none;
     }
     .cd-rack-slot:hover .cd-jewel-case,
     .cd-rack-slot:focus-visible .cd-jewel-case {
@@ -4098,6 +4110,7 @@
                             </div>
                             <div class="cd-cover-reveal">
                               <img src="${cov}" onerror="handleCoverImageError(this, '${alb.id}')"
+                                draggable="false" oncontextmenu="return false;"
                                 class="w-full h-full object-cover" />
                               <div class="absolute inset-x-0 bottom-0 z-[5] p-2 bg-gradient-to-t from-black/92 via-black/60 to-transparent">
                                 <div class="text-[11px] font-extrabold text-white truncate leading-tight">${escapeHtml(alb.title)}</div>
@@ -4157,7 +4170,7 @@
               return `
                 <div onclick="switchView('album', '${alb.id}')" class="group cursor-pointer space-y-1.5 min-w-0">
                   <div class="aspect-square rounded-2xl overflow-hidden bg-neutral-900 shadow-lg">
-                    <img src="${cov}" onerror="handleCoverImageError(this, '${alb.id}')" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
+                    <img src="${cov}" onerror="handleCoverImageError(this, '${alb.id}')" draggable="false" oncontextmenu="return false;" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
                   </div>
                   <div class="min-w-0">
                     <div class="text-xs sm:text-sm font-bold text-white truncate group-hover:text-[#FA243C]">${escapeHtml(alb.title)}</div>
@@ -7387,6 +7400,12 @@
           libraryComposerDropdownOpen = false;
           document.getElementById('library-composer-dropdown-menu')?.classList.add('hidden');
           document.getElementById('library-composer-dropdown-chevron')?.classList.remove('rotate-180');
+        }
+      });
+
+      document.addEventListener('contextmenu', e => {
+        if (e.target && e.target.closest('.cd-rack-slot, .cd-jewel-case, .desktop-albums-grid')) {
+          e.preventDefault();
         }
       });
 
