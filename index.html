@@ -1860,8 +1860,8 @@
       if (!u || u === FALLBACK_COVER_ART) return false;
       if (u.startsWith('data:image/svg+xml')) return false;
       if (/archive\.org\/services\/img\//i.test(u)) return false;
-      if (/_spectrogram|spectrogram|waveform|__ia_thumb/i.test(u)) return false;
-      if (/archive\.org\/download\/.+\.(?:png)$/i.test(u) && !/(?:cover|folder|front|album|art)/i.test(u)) return false;
+      if (/_spectrogram|spectrogram|waveform|__ia_thumb|_itemimage|_thumb/i.test(u)) return false;
+      if (/archive\.org\/download\/.+\.(?:png)$/i.test(u) && !/(?:^|\/)(?:cover|folder|front|album|artwork|poster)\.(?:png)$/i.test(u)) return false;
       return u.startsWith('http://') || u.startsWith('https://') || u.startsWith('blob:') || u.startsWith('data:image/');
     }
 
@@ -6698,7 +6698,17 @@
       });
 
       const audioFiles = Array.from(originalByStem.values());
-      const imageFiles = files.filter(f => /\.(jpg|jpeg|webp|png)$/i.test(f.name || '') && !/__ia_thumb|_spectrogram|spectrogram|waveform/i.test(f.name || ''));
+      const imageFiles = files.filter(f => {
+        const name = String(f.name || '');
+        const format = String(f.format || '').toLowerCase();
+        const source = String(f.source || '').toLowerCase();
+        if (!/\.(jpg|jpeg|webp|png)$/i.test(name)) return false;
+        if (source === 'derivative') return false;
+        if (/spectrogram|waveform|thumbnail|item tile/i.test(format)) return false;
+        if (/__ia_thumb|_spectrogram|spectrogram|waveform|_itemimage|_thumb/i.test(name)) return false;
+        if (/\.png$/i.test(name) && !/(?:^|\/)(?:cover|folder|front|album|artwork|poster)\.(?:png)$/i.test(name)) return false;
+        return true;
+      });
       const distinctFolders = new Set(
         audioFiles
           .map(f => {
