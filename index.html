@@ -2425,13 +2425,18 @@
 
             if (blockType === 0 && blockLen >= 34) {
               const sr = (bytes[offset + 10] << 12) | (bytes[offset + 11] << 4) | (bytes[offset + 12] >> 4);
-              const bps = (((bytes[offset + 12] & 0x01) << 4) | (bytes[offset + 13] >> 4)) + 1;
-              if (sr > 0) {
+              const rawBps = (((bytes[offset + 12] & 0x01) << 4) | (bytes[offset + 13] >> 4)) + 1;
+              const validSampleRate = sr >= 8000 && sr <= 384000;
+              const validBitDepth = [16, 24, 32].includes(rawBps);
+              if (validSampleRate) {
                 track.sampleRate = `${(sr / 1000).toFixed(sr % 1000 === 0 ? 0 : 1)}kHz`;
                 changed = true;
               }
-              if (bps > 0) {
-                track.bitDepth = `${bps}bit`;
+              if (validBitDepth) {
+                track.bitDepth = `${rawBps}bit`;
+                changed = true;
+              } else if (!track.bitDepth || !/^(?:16|24|32)bit$/i.test(String(track.bitDepth))) {
+                track.bitDepth = '16bit';
                 changed = true;
               }
             } else if (blockType === 4 && blockLen >= 8) {
@@ -3375,7 +3380,8 @@
     function getTrackTelemetryLabel(track) {
       if (!track) return 'LOSSLESS';
       const codec = (track.codec || (String(track.url || '').toLowerCase().endsWith('.wav') ? 'WAV' : 'FLAC')).toUpperCase();
-      const bitDepth = track.bitDepth || '16bit';
+      const rawBitDepth = String(track.bitDepth || '').trim();
+      const bitDepth = /^(?:16|24|32)bit$/i.test(rawBitDepth) ? rawBitDepth : '16bit';
       const sampleRate = track.sampleRate || '44.1kHz';
       return `${codec} LOSSLESS • ${bitDepth.toUpperCase()} • ${sampleRate.toUpperCase()}`;
     }
@@ -4546,7 +4552,9 @@
       }
       if (badge) {
         const codec = (track.codec || (String(track.url || '').toLowerCase().endsWith('.wav') ? 'WAV' : 'FLAC')).toUpperCase();
-        const extra = [track.bitDepth, track.sampleRate].filter(Boolean).join(' • ');
+        const rawBitDepth = String(track.bitDepth || '').trim();
+        const safeBitDepth = /^(?:16|24|32)bit$/i.test(rawBitDepth) ? rawBitDepth : '16bit';
+        const extra = [safeBitDepth, track.sampleRate].filter(Boolean).join(' • ');
         badge.textContent = extra ? `${codec} • ${extra}` : `${codec} LOSSLESS`;
       }
       if (shareBtn) shareBtn.classList.remove('hidden');
