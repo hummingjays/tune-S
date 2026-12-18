@@ -1764,6 +1764,19 @@
       let singers = '';
       title = title.replace(/^\d{1,3}[\s._-]+/, '').trim();
 
+      // Strip websites, domains, @handles, ripper credits & promo tags from track names
+      title = title
+        .replace(/[\(\[\{][^)\]\}]*(?:https?:|www\.|t\.me|@|ripped\s*by|ripper|flac|16\s*bit|24\s*bit|\.[a-z]{2,4}\b)[^)\]\}]*[\)\]\}]/gi, '')
+        .replace(/https?:\/\/\S+/gi, '')
+        .replace(/\bwww\.[a-z0-9-]+(?:\.[a-z]{2,})+\S*/gi, '')
+        .replace(/\bt\.me\/\S+/gi, '')
+        .replace(/@[a-z0-9_.-]+/gi, '')
+        .replace(/\b(?:ripped|uploaded|encoded|shared|courtesy)\s*by\b[^|\-–—]*/gi, '')
+        .replace(/\b[a-z0-9-]+\.(?:com|net|org|in|io|dk|co|uk|me|tv|xyz|info|biz|cc|to|pw|site|online|club|vip)\b/gi, '')
+        .replace(/^[\s\-–—_|•.,:]+|[\s\-–—_|•.,:]+$/g, '')
+        .replace(/\s{2,}/g, ' ')
+        .trim();
+
       // Extract "(feat. Singer A, Singer B)" or "[ft. Singer]" tags inside track title
       const featMatch = title.match(/[\(\[]\s*(?:feat\.?|ft\.?|sung\s+by|vocals?\s+by)\s*([^\)\]]+)[\)\]]/i);
       if (featMatch) {
