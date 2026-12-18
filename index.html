@@ -1602,10 +1602,29 @@
 
     const NON_SINGER_BLOCKLIST = new Set([
       'tamil', 'hindi', 'telugu', 'malayalam', 'kannada', 'english', 'bengali', 'marathi', 'punjabi', 'gujarati',
-      'various', 'various artists', 'unknown', 'unknown artist', 'soundtrack', 'original motion picture soundtrack',
+      'various', 'various artists', 'various interprets', 'unknown', 'unknown artist', 'soundtrack', 'original motion picture soundtrack',
       'original soundtrack', 'ost', 'bgm', 'theme', 'instrumental', 'karaoke', 'flute', 'violin', 'piano',
-      'chorus', 'ensemble', 'orchestra', 'others', 'other', 'feat', 'ft', 'featuring', 'bonus track', 'version'
+      'chorus', 'ensemble', 'orchestra', 'others', 'other', 'feat', 'ft', 'featuring', 'bonus track', 'version',
+      'flac', 'rxs', 'omniscient', 'cineprism', 'dolbysongsdat', 'aryanjoshi007', 'tamilaudiocdrips',
+      'tamillosslesscommunity', 'rabbit', 'naseemvk', 'bmy', 'erosmusic', 'mega mind', 't series',
+      'tamil audio cd', '16 bit', '16-bit', '24 bit', '24-bit', 'for the music lovers', 'sampernals', 'samperals', 'acdripper',
+      'justmusicalac', 'justmusichires', 'tamilflacsongs', 'telugu premium', 'kids', 'lyrics',
+      'n 1 lossless', 'no 1 lossless', 'spotify to mp3 bot'
     ]);
+
+    const INVALID_SINGER_PATTERNS = [
+      /ripped|ripper/i,
+      /@/,
+      /\b(?:16|24)\s*[- ]?\s*bit\b/i,
+      /flac/i,
+      /https?\s*:/i,
+      /(?:^|\b)(?:www\.|t\.me|music\.amazon\.com|sampernals\.net|a2city\.net|tamilvibration\.dk|desihires\.com|starmusiq\.com|tamilrockerd)/i,
+      /\b[a-z0-9-]+\.(?:com|net|org|in|io|dk|co|uk|me|tv|xyz|info|biz|cc|to|pw|site|online|club|vip)\b/i,
+      /(?:tamilflacsongs|justmusichires|justmusicalac|dolbysongsdat|tamilaudiocdrips|tamillosslesscommunity|spotify\s+to\s+mp3\s+bot|acdripper)/i,
+      /(?:various\s+interprets|for\s+the\s+music\s+lovers|n[°º]?\s*1\s+lossless|telugu\s+premium|tamil\s+audio\s+cd)/i,
+      /^(?:rxs|omniscient|cineprism|aryanjoshi007|rabbit|naseemvk|bmy|erosmusic|mega\s+mind|t\s*[- ]?\s*series|kids|lyrics)$/i,
+      /^sfcd\s+\d+/i
+    ];
 
     function isValidSingerName(candidate, composerName = '', allowComposerAsVocalist = false) {
       const clean = String(candidate || '')
@@ -1614,6 +1633,7 @@
         .trim();
       if (!clean || clean.length < 2 || clean.length > 48) return false;
       if (/^\d+(?:\s*(?:bit|khz|hz|kbps))?$/i.test(clean)) return false;
+      if (INVALID_SINGER_PATTERNS.some(rx => rx.test(clean))) return false;
       const norm = normalizeSearchText(clean);
       if (!norm || NON_SINGER_BLOCKLIST.has(norm)) return false;
       if (/^(?:tamil|hindi|telugu|malayalam|kannada|english)\b(?:\s+(?:song|songs|ost|soundtrack|version|dubbed|movie|film))?$/i.test(norm)) return false;
