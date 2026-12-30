@@ -725,46 +725,6 @@
       opacity: 1;
       animation: ipodClassicArtPan 10s ease-in-out infinite alternate;
     }
-
-    /* Firestick / Fire TV / Android TV Compatibility (Zero Impact on Mobile/Tab/Desktop) */
-    body.is-firestick-tv {
-      /* Prevent TV overscan clipping while keeping 1:1 scale (never zoomed out) */
-      padding: 1.25rem 1.75rem;
-      font-size: 16px;
-      -webkit-text-size-adjust: 100%;
-    }
-    body.is-firestick-tv .app-shell-root,
-    body.is-firestick-tv {
-      width: 100% !important;
-      height: 100% !important;
-    }
-    /* High-visibility D-pad focus ring for Firestick remote navigation */
-    body.is-firestick-tv button:focus,
-    body.is-firestick-tv a:focus,
-    body.is-firestick-tv input:focus,
-    body.is-firestick-tv select:focus,
-    body.is-firestick-tv [role="button"]:focus,
-    body.is-firestick-tv [onclick]:focus {
-      outline: 3px solid #FA243C !important;
-      outline-offset: 2px !important;
-      box-shadow: 0 0 0 5px rgba(250, 36, 60, 0.28) !important;
-      border-radius: 0.75rem;
-    }
-    body.is-firestick-tv .cd-rack-slot:focus {
-      width: 174px;
-      flex: 0 0 174px;
-      transform: translateY(-16px) scale(1.035);
-      margin-left: 10px;
-      margin-right: 10px;
-      z-index: 25;
-    }
-    body.is-firestick-tv .cd-rack-slot:focus .cd-spine-face {
-      opacity: 0;
-    }
-    body.is-firestick-tv .cd-rack-slot:focus .cd-cover-reveal {
-      opacity: 1;
-      transform: scale(1);
-    }
   </style>
 </head>
 <body id="app-body-root" class="app-shell-root w-screen overflow-hidden flex flex-col bg-[#0B0B0F] text-white select-none">
@@ -1783,84 +1743,6 @@
     // ==========================================
     const IS_IOS_WEBKIT = /iPad|iPhone|iPod/.test(navigator.userAgent || '') ||
       (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-
-    // ==========================================
-    // Firestick / Fire TV / Android TV Detection & D-Pad Remote Support
-    // ==========================================
-    const IS_FIRESTICK_TV = /AFT[A-Z0-9]*|FireTV|Fire TV|Silk|Android TV|SmartTV|SMART-TV|BRAVIA|Web0S|Tizen/i.test(navigator.userAgent || '');
-
-    function initFirestickTvCompatibility() {
-      if (!IS_FIRESTICK_TV) return;
-      document.body.classList.add('is-firestick-tv');
-
-      // Keep viewport at true 1:1 scale so Firestick / Silk never zooms out
-      let vpMeta = document.querySelector('meta[name="viewport"]');
-      if (vpMeta) {
-        vpMeta.setAttribute(
-          'content',
-          'width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover'
-        );
-      }
-
-      // Make clickable cards & song rows focusable by the Firestick D-pad
-      const makeFocusableForTv = () => {
-        document.querySelectorAll('[onclick]:not(button):not(a):not(input):not(select):not([tabindex])').forEach(el => {
-          el.setAttribute('tabindex', '0');
-          el.setAttribute('role', 'button');
-        });
-      };
-      makeFocusableForTv();
-
-      const tvObserver = new MutationObserver(() => makeFocusableForTv());
-      tvObserver.observe(document.body, { childList: true, subtree: true });
-
-      // D-pad / Remote key handling (Enter/Select, Back, Media Keys)
-      document.addEventListener('keydown', e => {
-        const tag = (document.activeElement?.tagName || '').toLowerCase();
-        const isTyping = tag === 'input' || tag === 'textarea' || tag === 'select';
-
-        if (e.key === 'MediaPlayPause') {
-          e.preventDefault();
-          togglePlayPause();
-          return;
-        }
-        if (e.key === 'MediaTrackNext') {
-          e.preventDefault();
-          nextTrack();
-          return;
-        }
-        if (e.key === 'MediaTrackPrevious') {
-          e.preventDefault();
-          prevTrack();
-          return;
-        }
-
-        if (!isTyping && (e.key === 'Enter' || e.key === ' ')) {
-          const active = document.activeElement;
-          if (active && active !== document.body && active.tagName !== 'BUTTON' && active.tagName !== 'A' && active.hasAttribute('onclick')) {
-            e.preventDefault();
-            active.click();
-          }
-          return;
-        }
-
-        // Firestick Back button (Escape / Backspace when not typing)
-        if (!isTyping && (e.key === 'Escape' || e.key === 'Backspace' || e.key === 'GoBack')) {
-          if (interfaceMode === 'ipod') {
-            e.preventDefault();
-            ipodMenuBack();
-          } else if (state.queueOpen) {
-            e.preventDefault();
-            toggleQueueDrawer(false);
-          } else if (state.currentView !== 'home') {
-            e.preventDefault();
-            switchView('home');
-          }
-        }
-      });
-    }
-
-    initFirestickTvCompatibility();
 
     function syncLegacyIosViewportHeight() {
       const rootEl = document.getElementById('app-body-root') || document.body;
