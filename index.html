@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="en" class="dark">
 <head>
@@ -539,7 +540,7 @@
       flex-direction: column;
       align-items: center;
       justify-content: flex-start;
-      padding: 0.75rem 0.75rem 1.5rem;
+      padding: calc(0.75rem + env(safe-area-inset-top, 0px)) 0.75rem calc(1.5rem + env(safe-area-inset-bottom, 0px));
       gap: 1.25rem;
     }
     @media (min-width: 768px) {
