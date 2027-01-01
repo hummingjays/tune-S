@@ -725,6 +725,46 @@
       opacity: 1;
       animation: ipodClassicArtPan 10s ease-in-out infinite alternate;
     }
+
+    /* Firestick / Fire TV / Android TV Compatibility (Zero Impact on Mobile/Tab/Desktop) */
+    body.is-firestick-tv {
+      /* Prevent TV overscan clipping while keeping 1:1 scale (never zoomed out) */
+      padding: 1.25rem 1.75rem;
+      font-size: 16px;
+      -webkit-text-size-adjust: 100%;
+    }
+    body.is-firestick-tv .app-shell-root,
+    body.is-firestick-tv {
+      width: 100% !important;
+      height: 100% !important;
+    }
+    /* High-visibility D-pad focus ring for Firestick remote navigation */
+    body.is-firestick-tv button:focus,
+    body.is-firestick-tv a:focus,
+    body.is-firestick-tv input:focus,
+    body.is-firestick-tv select:focus,
+    body.is-firestick-tv [role="button"]:focus,
+    body.is-firestick-tv [onclick]:focus {
+      outline: 3px solid #FA243C !important;
+      outline-offset: 2px !important;
+      box-shadow: 0 0 0 5px rgba(250, 36, 60, 0.28) !important;
+      border-radius: 0.75rem;
+    }
+    body.is-firestick-tv .cd-rack-slot:focus {
+      width: 174px;
+      flex: 0 0 174px;
+      transform: translateY(-16px) scale(1.035);
+      margin-left: 10px;
+      margin-right: 10px;
+      z-index: 25;
+    }
+    body.is-firestick-tv .cd-rack-slot:focus .cd-spine-face {
+      opacity: 0;
+    }
+    body.is-firestick-tv .cd-rack-slot:focus .cd-cover-reveal {
+      opacity: 1;
+      transform: scale(1);
+    }
   </style>
 </head>
 <body id="app-body-root" class="app-shell-root w-screen overflow-hidden flex flex-col bg-[#0B0B0F] text-white select-none">
@@ -1743,6 +1783,84 @@
     // ==========================================
     const IS_IOS_WEBKIT = /iPad|iPhone|iPod/.test(navigator.userAgent || '') ||
       (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+    // ==========================================
+    // Firestick / Fire TV / Android TV Detection & D-Pad Remote Support
+    // ==========================================
+    const IS_FIRESTICK_TV = /AFT[A-Z0-9]*|FireTV|Fire TV|Silk|Android TV|SmartTV|SMART-TV|BRAVIA|Web0S|Tizen/i.test(navigator.userAgent || '');
+
+    function initFirestickTvCompatibility() {
+      if (!IS_FIRESTICK_TV) return;
+      document.body.classList.add('is-firestick-tv');
+
+      // Keep viewport at true 1:1 scale so Firestick / Silk never zooms out
+      let vpMeta = document.querySelector('meta[name="viewport"]');
+      if (vpMeta) {
+        vpMeta.setAttribute(
+          'content',
+          'width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover'
+        );
+      }
+
+      // Make clickable cards & song rows focusable by the Firestick D-pad
+      const makeFocusableForTv = () => {
+        document.querySelectorAll('[onclick]:not(button):not(a):not(input):not(select):not([tabindex])').forEach(el => {
+          el.setAttribute('tabindex', '0');
+          el.setAttribute('role', 'button');
+        });
+      };
+      makeFocusableForTv();
+
+      const tvObserver = new MutationObserver(() => makeFocusableForTv());
+      tvObserver.observe(document.body, { childList: true, subtree: true });
+
+      // D-pad / Remote key handling (Enter/Select, Back, Media Keys)
+      document.addEventListener('keydown', e => {
+        const tag = (document.activeElement?.tagName || '').toLowerCase();
+        const isTyping = tag === 'input' || tag === 'textarea' || tag === 'select';
+
+        if (e.key === 'MediaPlayPause') {
+          e.preventDefault();
+          togglePlayPause();
+          return;
+        }
+        if (e.key === 'MediaTrackNext') {
+          e.preventDefault();
+          nextTrack();
+          return;
+        }
+        if (e.key === 'MediaTrackPrevious') {
+          e.preventDefault();
+          prevTrack();
+          return;
+        }
+
+        if (!isTyping && (e.key === 'Enter' || e.key === ' ')) {
+          const active = document.activeElement;
+          if (active && active !== document.body && active.tagName !== 'BUTTON' && active.tagName !== 'A' && active.hasAttribute('onclick')) {
+            e.preventDefault();
+            active.click();
+          }
+          return;
+        }
+
+        // Firestick Back button (Escape / Backspace when not typing)
+        if (!isTyping && (e.key === 'Escape' || e.key === 'Backspace' || e.key === 'GoBack')) {
+          if (interfaceMode === 'ipod') {
+            e.preventDefault();
+            ipodMenuBack();
+          } else if (state.queueOpen) {
+            e.preventDefault();
+            toggleQueueDrawer(false);
+          } else if (state.currentView !== 'home') {
+            e.preventDefault();
+            switchView('home');
+          }
+        }
+      });
+    }
+
+    initFirestickTvCompatibility();
 
     function syncLegacyIosViewportHeight() {
       const rootEl = document.getElementById('app-body-root') || document.body;
@@ -5232,192 +5350,56 @@
       if (state.currentView === 'now-playing') {
         renderCurrentView();
       }
+      if (interfaceMode === 'ipod' && ipodGetTop()?.type === 'now-playing') {
+        const ipodPlayIcon = document.getElementById('ipod-status-play-icon');
+        if (ipodPlayIcon) ipodPlayIcon.textContent = state.isPlaying ? '▶' : '❚❚';
+      }
     }
 
-    function renderQueueDrawer() {
-      const sub = document.getElementById('queue-subtitle');
-      const list = document.getElementById('queue-list');
-      if (!sub || !list) return;
-      sub.textContent = state.queue.length ? `${state.queue.length} tracks in queue` : 'Queue is empty';
-      list.innerHTML = state.queue.map((tr, i) => {
-        const active = i === state.currentIndex;
-        return `
-          <div onclick="playQueueIndex(${i})" class="flex items-center gap-2.5 px-2.5 py-2 rounded-xl cursor-pointer transition ${active ? 'bg-[#FA243C]/20 text-white' : 'hover:bg-white/[0.06] text-neutral-300'}">
-            <img src="${tr.cover}" onerror="handleCoverImageError(this, '${tr.albumId}')" class="w-9 h-9 rounded-lg object-cover shrink-0" />
-            <div class="min-w-0 flex-1">
-              <div class="text-xs font-bold truncate ${active ? 'text-[#FA243C]' : ''}">${escapeHtml(tr.title)}</div>
-              <div class="text-[10px] text-neutral-400 truncate">${escapeHtml(tr.artist)}</div>
-            </div>
-          </div>
-        `;
-      }).join('');
-    }
-
-    function toggleQueueDrawer(forceState) {
-      const drawer = document.getElementById('queue-drawer');
-      if (!drawer) return;
-      const shouldOpen = typeof forceState === 'boolean' ? forceState : drawer.classList.contains('translate-x-full');
-      drawer.classList.toggle('translate-x-full', !shouldOpen);
-      state.queueOpen = shouldOpen;
-      if (shouldOpen) renderQueueDrawer();
-    }
-
-    function preloadNextTrackGapless() {
-      const nextIdx = getNextTrackIndex();
-      if (nextIdx < 0 || nextIdx === state.currentIndex) return;
-      const nextTrack = state.queue[nextIdx];
-      if (!nextTrack || !nextTrack.url || preloadedTrackId === nextTrack.id) return;
-      preloadedTrackId = nextTrack.id;
-      preloadAudio.src = nextTrack.url;
-      preloadAudio.load();
-    }
-
-    function bindAudioElementEvents(el) {
-      el.addEventListener('timeupdate', () => {
-        if (el !== activeAudio || state.isSeeking) return;
-        const cur = el.currentTime || 0;
-        const dur = Number.isFinite(el.duration) && el.duration > 0 ? el.duration : 0;
-        const pct = dur > 0 ? (cur / dur) * 100 : 0;
-
-        const slider = document.getElementById('progress-slider');
-        const tCur = document.getElementById('time-current');
-        const tDur = document.getElementById('time-duration');
-        if (slider) {
-          slider.value = pct;
-          slider.style.setProperty('--range-pct', `${pct}%`);
-        }
-        if (tCur) tCur.textContent = formatTime(cur);
-        if (tDur && dur > 0) tDur.textContent = formatTime(dur);
-
-        const npSlider = document.querySelector('.np-progress-slider');
-        const npCur = document.querySelector('.np-time-current');
-        const npDur = document.querySelector('.np-time-duration');
-        if (npSlider) {
-          npSlider.value = pct;
-          npSlider.style.setProperty('--range-pct', `${pct}%`);
-        }
-        if (npCur) npCur.textContent = formatTime(cur);
-        if (npDur && dur > 0) npDur.textContent = formatTime(dur);
-
-        updateMediaSessionPositionState(cur, dur);
-
-        if (dur > 0 && dur - cur < 22) preloadNextTrackGapless();
-      });
-
-      el.addEventListener('play', () => {
-        if (el !== activeAudio) return;
-        state.isPlaying = true;
-        updatePlayPauseUI();
-        updateMediaSessionPlaybackState();
-      });
-
-      el.addEventListener('pause', () => {
-        if (el !== activeAudio) return;
-        state.isPlaying = false;
-        updatePlayPauseUI();
-        updateMediaSessionPlaybackState();
-      });
-
-      el.addEventListener('ended', () => {
-        if (el !== activeAudio) return;
-        nextTrack(false);
-      });
-
-      el.addEventListener('error', () => {
-        if (el !== activeAudio) return;
-        // Fallback: if crossOrigin='anonymous' caused a CORS block (common on iOS/iPod touch WebKit), retry without crossorigin
-        if (!corsBypassedAudioElements.has(el) && el.getAttribute('crossorigin')) {
-          corsBypassedAudioElements.add(el);
-          const resumeSrc = el.currentSrc || el.src;
-          el.removeAttribute('crossorigin');
-          if (resumeSrc) {
-            el.src = resumeSrc;
-            el.load();
-            el.play().catch(() => {});
-            return;
-          }
-        }
-        showToast('Could not stream track — skipping...');
-        nextTrack(false);
-      });
-    }
-
-    bindAudioElementEvents(audioPrimary);
-    bindAudioElementEvents(audioPreload);
-
-    function playTrackFromList(list, index, fromRemote = false) {
+    function playTrackFromList(list, index = 0, fromRemote = false) {
       if (!Array.isArray(list) || !list.length) return;
-      state.queue = [...list];
-      const safeIdx = Math.max(0, Math.min(index, state.queue.length - 1));
-      playQueueIndex(safeIdx, fromRemote);
+      state.queue = list.map(t => ({ ...t }));
+      const safeIndex = Math.max(0, Math.min(state.queue.length - 1, Number(index) || 0));
+      playQueueIndex(safeIndex, fromRemote);
     }
 
     function playQueueIndex(index, fromRemote = false) {
-      if (index < 0 || index >= state.queue.length) return;
+      if (!state.queue.length || index < 0 || index >= state.queue.length) return;
       state.currentIndex = index;
       const track = state.queue[index];
       if (!track || !track.url) return;
-      const decodedPlayUrl = decodeURIComponent(String(track.url || '')).split('?')[0].split('#')[0];
-      if (!/\.(flac|wav)$/i.test(decodedPlayUrl)) {
-        showToast('Only lossless FLAC/WAV tracks are allowed — skipping...');
-        nextTrack(fromRemote);
-        return;
-      }
 
-      ensureWebAudioGainPipeline();
-
-      if (preloadedTrackId === track.id && preloadAudio.src === track.url) {
-        activeAudio.pause();
-        const swap = activeAudio;
-        activeAudio = preloadAudio;
-        preloadAudio = swap;
-        preloadedTrackId = null;
-      } else {
-        activeAudio.src = track.url;
-        activeAudio.load();
-      }
-
-      applyEffectiveOutputVolume();
       userExplicitlyPaused = false;
-
-      const playPromise = activeAudio.play();
-      if (playPromise && typeof playPromise.catch === 'function') {
-        playPromise.catch(() => {
-          state.isPlaying = false;
-          updatePlayPauseUI();
-          showToast('Tap Play again to start audio');
-        });
-      }
-
+      activeAudio.src = track.url;
+      activeAudio.load();
+      ensureWebAudioGainPipeline();
+      applyEffectiveOutputVolume();
+      activeAudio.play().catch(() => {});
       state.isPlaying = true;
-      updatePlayerBarMetadata(track);
-      updatePlayPauseUI();
+
       saveLastPlayedTrack(track);
       recordTrackPlayStat(track);
+      updatePlayerBarMetadata(track);
+      updatePlayPauseUI();
       renderQueueDrawer();
+
       if (state.currentView === 'home' || state.currentView === 'album' || state.currentView === 'artist' || state.currentView === 'all-songs' || state.currentView === 'now-playing') {
         renderCurrentView();
+      }
+      if (interfaceMode === 'ipod') {
+        renderIpodScreen();
       }
 
       if (!fromRemote && state.ltRoomCode) {
         broadcastListenTogetherPlayback('play', track, 0);
-      }
-
-      // Immediately hydrate metadata & singers for the playing track
-      const parentAlb = state.albums.find(a => a.id === track.albumId) || null;
-      if (parentAlb && (!track.singers || !track.bitDepth || !isValidRealCoverUrl(parentAlb.cover))) {
-        processSingleAlbumHydration(parentAlb);
       }
     }
 
     function togglePlayPause(fromRemote = false) {
       const track = getCurrentTrack();
       if (!track) {
-        if (state.lastPlayedTrack) {
-          playTrackFromList([state.lastPlayedTrack], 0);
-        } else if (homeTop10SongsCache.length) {
-          playTrackFromList(homeTop10SongsCache, 0);
-        }
+        const fallback = state.lastPlayedTrack || homeTop10SongsCache[0] || state.albums[0]?.tracks?.[0];
+        if (fallback) playTrackFromList([fallback], 0, fromRemote);
         return;
       }
       if (activeAudio.paused) {
@@ -5434,6 +5416,50 @@
         if (!fromRemote && state.ltRoomCode) broadcastListenTogetherPlayback('pause', track, activeAudio.currentTime || 0);
       }
       updatePlayPauseUI();
+    }
+
+    function toggleMute() {
+      state.isMuted = !state.isMuted;
+      applyEffectiveOutputVolume();
+      const hi = document.getElementById('icon-vol-high');
+      const mu = document.getElementById('icon-vol-mute');
+      if (hi && mu) {
+        hi.classList.toggle('hidden', state.isMuted);
+        mu.classList.toggle('hidden', !state.isMuted);
+      }
+      document.querySelectorAll('.np-vol-icon-high').forEach(el => el.classList.toggle('hidden', state.isMuted));
+      document.querySelectorAll('.np-vol-icon-mute').forEach(el => el.classList.toggle('hidden', !state.isMuted));
+    }
+
+    function toggleQueueDrawer(forceState) {
+      const drawer = document.getElementById('queue-drawer');
+      if (!drawer) return;
+      state.queueOpen = typeof forceState === 'boolean' ? forceState : !state.queueOpen;
+      drawer.classList.toggle('translate-x-full', !state.queueOpen);
+      if (state.queueOpen) renderQueueDrawer();
+    }
+
+    function renderQueueDrawer() {
+      const list = document.getElementById('queue-list');
+      const sub = document.getElementById('queue-subtitle');
+      if (!list) return;
+      if (sub) sub.textContent = state.queue.length ? `${state.queue.length} tracks in queue` : 'Queue is empty';
+      if (!state.queue.length) {
+        list.innerHTML = `<div class="text-xs text-neutral-500 text-center py-8">No songs queued</div>`;
+        return;
+      }
+      list.innerHTML = state.queue.map((tr, i) => {
+        const isCurrent = i === state.currentIndex;
+        return `
+          <div onclick="playQueueIndex(${i})" class="flex items-center gap-2.5 p-2 rounded-xl cursor-pointer transition ${isCurrent ? 'bg-[#FA243C]/15 border border-[#FA243C]/35' : 'hover:bg-white/[0.06]'}">
+            <img src="${tr.cover || FALLBACK_COVER_ART}" onerror="handleCoverImageError(this, '${tr.albumId}')" class="w-9 h-9 rounded-lg object-cover shrink-0" />
+            <div class="min-w-0 flex-1">
+              <div class="text-xs font-semibold truncate ${isCurrent ? 'text-[#FA243C]' : 'text-white'}">${escapeHtml(tr.title)}</div>
+              <div class="text-[10px] text-neutral-400 truncate">${escapeHtml(tr.artist)}</div>
+            </div>
+          </div>
+        `;
+      }).join('');
     }
 
     function nextTrack(fromRemote = false) {
